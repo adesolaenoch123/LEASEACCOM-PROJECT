@@ -216,6 +216,7 @@
       if (!panel || panel.hidden) return;
       panel.hidden = true;
       notifButton?.setAttribute('aria-expanded', 'false');
+      document.body.classList.remove('lh-owner-notifications-open');
     };
     notifButton?.setAttribute('aria-expanded', 'false');
     notifButton?.setAttribute('aria-controls', 'ownerNotifPanel');
@@ -224,6 +225,7 @@
       if (!panel) return;
       panel.hidden = !panel.hidden;
       notifButton.setAttribute('aria-expanded', String(!panel.hidden));
+      document.body.classList.toggle('lh-owner-notifications-open', !panel.hidden);
     });
     document.getElementById('ownerNotifClose')?.addEventListener('click', (e) => {
       e.stopPropagation();

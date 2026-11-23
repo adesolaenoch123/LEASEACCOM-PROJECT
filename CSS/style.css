@@ -7927,7 +7927,7 @@ body:not(.is-landing-page) .navbar .logo {
   .owner-topbar-title--desktop { display: none !important; }
   .owner-desktop-only { display: none !important; }
   .owner-brand-text { display: inline-flex; order: 1; }
-  .owner-brand-text img { width: 52px; height: 52px; }
+  .owner-brand-text img { width: 52px; height: 52px; border-radius: 50%; }
   .owner-topbar-actions { margin-left: 0; order: 2; }
   .owner-menu-toggle { display: inline-grid; place-items: center; order: 3; margin-left: auto; }
 }
@@ -9276,7 +9276,7 @@ body:not(.is-landing-page) .navbar .logo .logo-text, .messages-topbar .logo .log
 .property-card .share-property-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; margin-top: 12px; padding: 0 14px; border: 1px solid #087c50; border-radius: 9px; color: #fff; background: #087c50; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: background .18s ease, box-shadow .18s ease, transform .18s ease; }
 .property-card .share-property-btn:hover { background: #056640; box-shadow: 0 4px 12px #087c5030; transform: translateY(-1px); }
 .property-card .share-property-btn:focus-visible { outline: 3px solid #087c5040; outline-offset: 2px; }
-.property-card .property-share-menu { position: absolute; z-index: 20; right: 0; bottom: 48px; display: grid; gap: 3px; min-width: 145px; padding: 6px; border: 1px solid #e5ece8; border-radius: 10px; background: #fff; box-shadow: 0 10px 28px #10251a24; }
+.property-card .property-share-menu { position: absolute; z-index: 20; right: 12px; bottom: 54px; display: grid; width: 145px; min-width: 145px; gap: 3px; padding: 6px; box-sizing: border-box; border: 1px solid #e5ece8; border-radius: 10px; background: #fff; box-shadow: 0 10px 28px #10251a24; }
 .property-card .property-share-menu[hidden] { display: none; }
 .property-card .property-share-menu a, .property-card .property-share-menu button { padding: 9px 10px; border: 0; border-radius: 6px; color: #26362d; background: transparent; text-align: left; text-decoration: none; font: inherit; font-size: 13px; cursor: pointer; }
 .property-card .property-share-menu a:hover, .property-card .property-share-menu button:hover { color: #056640; background: #eaf7ef; }

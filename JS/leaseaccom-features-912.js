@@ -30,6 +30,7 @@
     window.setTimeout(function () {
         spinner.style.display = "none";
         skeleton.style.display = "grid";
+        skeleton.setAttribute("aria-hidden", "false");
         root.setAttribute("data-landing-loader-phase", "skeleton");
     }, 120);
 
@@ -37,5 +38,5 @@
         spinner.hidden = true;
         skeleton.hidden = true;
         root.setAttribute("data-landing-loader-phase", "ready");
-    }, 650);
+    }, 1100);
 }());

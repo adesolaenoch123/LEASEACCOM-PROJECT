@@ -1448,6 +1448,28 @@ document.addEventListener("DOMContentLoaded", async () => {
 
                 };
 
+                const viewingMessage =
+                    document.getElementById("viewingMessage")?.value.trim() ||
+                    "";
+                viewingRequest.message = viewingMessage;
+
+                let requests = [];
+                try {
+                    requests = JSON.parse(localStorage.getItem("viewingRequests") || "[]");
+                    if (!Array.isArray(requests)) requests = [];
+                } catch (error) {
+                    requests = [];
+                }
+                requests.push(viewingRequest);
+                if (!Array.isArray(currentUser.viewingRequests)) currentUser.viewingRequests = [];
+                currentUser.viewingRequests.push({
+                    ...viewingRequest,
+                    name: viewerName,
+                    date: viewingDate,
+                    time: viewingTime
+                });
+                localStorage.setItem("viewingRequests", JSON.stringify(requests));
+                localStorage.setItem("leaseaccomCurrentUser", JSON.stringify(currentUser));
 
                 // Optional API — never block localStorage save if API is offline
                 try {
@@ -1482,50 +1504,6 @@ document.addEventListener("DOMContentLoaded", async () => {
                         console.warn("LeaseAccom: viewing request could not sync to Supabase.", error);
                     }
                 }
-
-
-                let requests = [];
-
-                try {
-
-                    requests =
-                        JSON.parse(
-                            localStorage.getItem(
-                                "viewingRequests"
-                            )
-                        ) || [];
-
-                } catch (error) {
-
-                    requests = [];
-
-                }
-
-
-                requests.push(
-                    viewingRequest
-                );
-
-                if (!Array.isArray(currentUser.viewingRequests)) {
-                    currentUser.viewingRequests = [];
-                }
-
-                currentUser.viewingRequests.push({
-                    ...viewingRequest,
-                    name: viewerName,
-                    date: viewingDate,
-                    time: viewingTime
-                });
-
-                localStorage.setItem(
-                    "viewingRequests",
-                    JSON.stringify(requests)
-                );
-
-                localStorage.setItem(
-                    "leaseaccomCurrentUser",
-                    JSON.stringify(currentUser)
-                );
 
 
                 /* =====================================

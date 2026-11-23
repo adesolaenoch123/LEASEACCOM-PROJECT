@@ -104,24 +104,52 @@ document.addEventListener("DOMContentLoaded", () => {
   async function loadBackendRequests() {
     try {
       const token = await window.LeaseAccomAuth?.getAccessToken();
-      if (!token || !window.LeaseAccomApi) return;
-
-      const payload = await window.LeaseAccomApi.request("/viewing-requests");
-      backendRequests = (payload.viewing_requests || []).map((record) => ({
-        id: record.id,
-        propertyId: record.property_id,
-        propertyTitle: record.property?.title || record.property_title || "",
-        propertyLocation: record.property?.location || record.property?.city || record.property_location || "",
-        viewingDate: record.preferred_date || record.viewing_date,
-        viewingTime: record.preferred_time,
-        message: record.notes || record.message,
-        status: record.status,
-        createdAt: record.created_at,
-        updatedAt: record.updated_at
-      }));
-      render();
+      if (token && window.LeaseAccomApi && typeof window.LeaseAccomApi.request === "function") {
+        const payload = await window.LeaseAccomApi.request("/viewing-requests");
+        backendRequests = (payload.viewing_requests || payload.viewings || []).map((record) => ({
+          id: record.id,
+          propertyId: record.property_id,
+          propertyTitle: record.property?.title || record.property_title || "",
+          propertyLocation: record.property?.location || record.property?.city || record.property_location || "",
+          viewingDate: record.preferred_date || record.viewing_date,
+          viewingTime: record.preferred_time,
+          message: record.notes || record.message,
+          status: record.status,
+          createdAt: record.created_at,
+          updatedAt: record.updated_at
+        }));
+        render();
+        return;
+      }
     } catch (error) {
       console.warn("Backend viewing requests could not be loaded.", error);
+    }
+
+    if (window.LeaseAccomCloud && typeof window.LeaseAccomCloud.listMyViewings === "function") {
+      try {
+        const cloud = await window.LeaseAccomCloud.listMyViewings("tenant");
+        if (cloud && cloud.ok && Array.isArray(cloud.data)) {
+          backendRequests = cloud.data.map((record) => ({
+            id: record.id,
+            propertyId: record.property_id,
+            ownerId: record.owner_id,
+            tenantId: record.tenant_id,
+            tenantEmail: record.tenant_email,
+            propertyTitle: record.property_title || record.property?.title || "",
+            propertyLocation: record.property_location || record.property?.location || record.property?.city || "",
+            viewingDate: record.preferred_date || record.viewing_date,
+            viewingTime: record.preferred_time,
+            message: record.message || record.notes,
+            status: record.status,
+            createdAt: record.created_at,
+            updatedAt: record.updated_at
+          }));
+          render();
+          return;
+        }
+      } catch (error) {
+        console.warn("Cloud viewing requests could not be loaded.", error);
+      }
     }
   }
 

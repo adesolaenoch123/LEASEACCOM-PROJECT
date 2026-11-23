@@ -73,7 +73,11 @@ document.addEventListener("DOMContentLoaded", function () {
     console.warn("Saved properties could not be loaded from Supabase.", error);
     render();
   });
-  window.addEventListener("storage", function () {
-    if (cloudSavedIds === null) render();
+  window.addEventListener("storage", function (event) {
+    if (event.key !== "savedProperties") return;
+    cloudSavedIds = typeof getSavedProperties === "function"
+      ? getSavedProperties().map(String)
+      : [];
+    render();
   });
 });

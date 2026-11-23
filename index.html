@@ -8,6 +8,7 @@ setTimeout(function(){try{document.documentElement.classList.remove("lh-preload-
 </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d7547">
     <link rel="apple-touch-icon" href="./IMAGES/leaseaccom-pwa-square-192.png">
@@ -16,7 +17,6 @@ setTimeout(function(){try{document.documentElement.classList.remove("lh-preload-
 <meta name="description" content="LeaseAccom connects tenants with property owners while helping people discover homes, shortlets, student housing, hotels and commercial spaces across Nigeria.">
 
     <link rel="stylesheet" href="CSS/style.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://cdn.boxicons.com/3.0.8/fonts/basic/boxicons.min.css">
     <style>
         /* Desktop navbar: compact logo + links without collision */
@@ -931,6 +931,8 @@ html.lh-skeleton-on .la-home-skeleton { display: flex; }
         <form class="assistant-form" id="assistantForm">
             <input id="assistantInput" type="text" placeholder="Ask me anything..." autocomplete="off">
             <button type="submit" aria-label="Send message">→</button>
+            <button type="button" id="laVoiceBtn" class="assistant-voice-btn" aria-label="Speak your question" title="Speak your question"><i class="bx bx-microphone" aria-hidden="true"></i></button>
+            <button type="button" id="laSpeakerBtn" class="assistant-voice-btn assistant-speaker-btn" aria-label="Toggle spoken replies" aria-pressed="true" title="Toggle voice replies"><i class="bx bx-volume-full" aria-hidden="true"></i></button>
         </form>
     </section>
 
@@ -997,11 +999,23 @@ html.lh-skeleton-on .la-home-skeleton { display: flex; }
   <script src="JS/pwa-install.js"></script>
   <script>
     if ("serviceWorker" in navigator) {
-      window.addEventListener("load", function () {
-        navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function (error) {
+      var registerServiceWorker = function () {
+        navigator.serviceWorker.register("./sw.js", { scope: "./" }).then(function (registration) {
+          return navigator.serviceWorker.ready.then(function () {
+            document.documentElement.dataset.serviceWorkerReady = "true";
+            window.dispatchEvent(new CustomEvent("leaseaccom-service-worker-ready", {
+              detail: { registration: registration }
+            }));
+          });
+        }).catch(function (error) {
           console.warn("LeaseAccom offline support could not be enabled.", error);
         });
-      });
+      };
+      if (document.readyState === "loading") {
+        window.addEventListener("DOMContentLoaded", registerServiceWorker, { once: true });
+      } else {
+        registerServiceWorker();
+      }
     }
   </script>
 </body>

@@ -10,9 +10,15 @@
     : new URL("JS/", document.baseURI);
 
   function loadAssistantGuide() {
-    if (window.LeaseAccomAssistantGuide || document.querySelector('script[data-assistant-guide]')) return;
+    if (window.LeaseAccomAssistantGuide) return;
+    if (document.querySelector('script[data-assistant-guide]')) {
+      document.querySelector('script[data-assistant-guide]').addEventListener("load", function () {
+        if (typeof window.requestAnimationFrame === "function") window.requestAnimationFrame(function () {});
+      }, { once: true });
+      return;
+    }
     var script = document.createElement("script");
-    script.src = new URL("assistant-guide.js", scriptBase).href;
+    script.src = new URL("assistant-guide.js", scriptBase).href + "?v=20261123-ai-face-only";
     script.dataset.assistantGuide = "true";
     script.defer = true;
     document.body.appendChild(script);

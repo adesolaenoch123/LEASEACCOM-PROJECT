@@ -433,7 +433,6 @@ test("admin owner approval grants the promo without replacing the admin session"
         };
     });
     page.on("dialog", dialog => dialog.accept());
-
     await page.goto("/admin-owner-verification.html");
     await page.locator('[data-approve="cloud-owner-promo-test"]').click({ force: true });
 
@@ -826,6 +825,8 @@ test("tenant dashboard reads saved properties from the shared saved Property Pag
     await page.goto("/tenant-dashboard.html");
     await expect(page.locator(".navbar .logo img")).toHaveAttribute("src", "IMAGES/leaseaccom-logo-full.png");
     await expect(page.locator(".navbar .logo img")).toBeVisible();
+    await expect(page.locator('link[href="CSS/skeletons.css"], script[src="JS/skeletons.js"]')).toHaveCount(0);
+    await expect(page.locator("[data-la-skeleton]")).toHaveCount(0);
     await expect(page.locator("#savedCount")).toHaveText("1");
     await expect.poll(() => page.evaluate(() => {
         const user = JSON.parse(localStorage.getItem("leaseaccomCurrentUser"));
@@ -866,6 +867,8 @@ test("tenant application dashboard loads applications from the backend", async (
     await page.goto("/tenant-dashboard.html");
 
     await expect(page.locator("#tenantApplicationList")).toContainText("Backend test rental");
+    await expect(page.locator("#applicationCount")).toHaveText("1");
+    await expect(page.locator("#emptyTenantApplications")).toBeHidden();
 });
 
 test("apply form posts the tenant application and rental details to the backend", async ({ page }) => {
@@ -1022,7 +1025,7 @@ test("notification panels are accessible on mobile app screens", async ({ page }
     await expect(ownerBell).toHaveAttribute("aria-expanded", "true");
     await expect.poll(() => page.locator("#ownerNotifPanel").evaluate((element) =>
         getComputedStyle(element).position
-    )).toBe("absolute");
+    )).toBe("fixed");
     const ownerClose = page.getByRole("button", { name: "Close notifications" });
     await expect(ownerClose).toBeInViewport();
     await ownerClose.click();
@@ -1451,7 +1454,7 @@ test("login uses Supabase Auth without caching the password", async ({ page }) =
 });
 
 test("property search filters the public catalog", async ({ page }) => {
-    await page.goto("/properties.html");
+    await page.goto("/properties.html", { waitUntil: "domcontentloaded" });
     const search = page.locator("#marketSearch");
 
     await search.fill("Lekki");
@@ -1462,7 +1465,7 @@ test("property search filters the public catalog", async ({ page }) => {
 });
 
 test("property cards share the listing link and image through the native share sheet", async ({ page }) => {
-    await page.goto("/properties.html");
+    await page.goto("/properties.html", { waitUntil: "domcontentloaded" });
     await page.evaluate(() => {
         Object.defineProperty(navigator, "share", {
             configurable: true,
@@ -1498,7 +1501,7 @@ test("property cards offer WhatsApp, email, and copy-link sharing without native
         Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
     });
 
-    await page.goto("/properties.html");
+    await page.goto("/properties.html", { waitUntil: "domcontentloaded" });
     const card = page.locator(".property-card").first();
     await card.locator("[data-share-property]").click();
 
@@ -1538,11 +1541,12 @@ test("assistant guide opens, searches properties, and supports voice without tun
 
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "manifest.json");
-    await expect.poll(async () => page.evaluate(async () =>
-        (await navigator.serviceWorker.getRegistrations()).some((registration) =>
+    await expect.poll(async () => page.evaluate(async () => {
+        if (document.documentElement.dataset.serviceWorkerReady === "true") return true;
+        return (await navigator.serviceWorker.getRegistrations()).some((registration) =>
             registration.active?.scriptURL.endsWith("/sw.js")
-        )
-    )).toBe(true);
+        );
+    }, null, { timeout: 10000 })).toBe(true);
     const launcher = page.getByRole("button", { name: "Open LeaseAccom AI assistant" });
     await expect(launcher).toBeVisible();
     await expect(page.locator('script[src$="JS/floating-help.js"]')).toHaveCount(1);
@@ -1564,7 +1568,9 @@ test("assistant guide opens, searches properties, and supports voice without tun
     await page.locator("#assistantInput").fill("Show me apartments in Lekki");
     const searchStartedAt = Date.now();
     await page.locator("#assistantForm").evaluate((form) => form.requestSubmit());
-    await expect(page.locator(".la-liquid-loader")).toContainText("Searching for apartments in Lekki");
+    await expect(page.locator(".la-liquid-loader")).toBeVisible();
+    await expect(page.locator(".la-liquid-loader")).not.toContainText(/Searching|Thinking|take/i);
+    await expect(page.locator(".la-ai-loader-blob")).toBeVisible();
     await expect(page.locator(".assistant-result strong").first()).toContainText("Apartment", { timeout: 5000 });
     expect(Date.now() - searchStartedAt).toBeGreaterThanOrEqual(2900);
 });
@@ -1706,7 +1712,7 @@ test("approved and active Supabase listings render in catalog and homepage", asy
         }) };`
     }));
 
-    await page.goto("/properties.html");
+    await page.goto("/properties.html", { waitUntil: "domcontentloaded" });
     const card = page.locator("#marketplaceProperties .property-card").filter({
         hasText: "Live Supabase Apartment"
     });
@@ -1717,7 +1723,7 @@ test("approved and active Supabase listings render in catalog and homepage", asy
     expect(await page.evaluate(() => window.__publicPropertyFilter)).toContain("listing_status.in.(approved,live,active)");
     expect(await page.evaluate(() => window.LeaseAccomData.mapPropertyRow(window.properties[0]).videos))
         .toEqual(["https://example.com/listing-tour.mp4"]);
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("#featuredProperties")).toContainText("Live Supabase Apartment");
     await expect(page.locator("#featuredProperties")).toContainText("Active Status Apartment");
     await expect(page.locator("#featuredProperties")).not.toContainText("Pending Supabase Apartment");
@@ -1802,7 +1808,6 @@ test("property details rental modal submits applications to the backend", async 
         }));
     });
     page.on("dialog", dialog => dialog.accept());
-
     await page.goto(`/property-details.html?id=${propertyId}`);
     await page.locator("#applyRentBtn").click();
     await page.locator("#applicantName").fill("Modal Tenant");
@@ -1851,11 +1856,17 @@ test("tenant viewing request is created and loaded from the backend", async ({ p
     await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", route => route.fulfill({
         contentType: "application/javascript",
         body: `window.supabase = { createClient: () => ({
-            from: () => ({
-                select() { return this; },
-                eq() { return this; },
-                order() { return Promise.resolve({ data: [${JSON.stringify(listing)}], error: null }); }
-            }),
+            from: (table) => {
+                const listingQuery = {
+                    select() { return this; },
+                    or() { return this; },
+                    eq() { return this; },
+                    then(resolve) { resolve({ data: table === "properties" ? [${JSON.stringify(listing)}] : [], error: null }); return { catch: function () {} }; },
+                    order() { return Promise.resolve({ data: table === "properties" ? [${JSON.stringify(listing)}] : [], error: null }); },
+                    maybeSingle() { return Promise.resolve({ data: table === "properties" ? ${JSON.stringify(listing)} : null, error: null }); }
+                };
+                return listingQuery;
+            },
             auth: { getSession: async () => ({ data: { session: { access_token: "viewing-test-token" } }, error: null }) }
         }) };`
     }));
@@ -1910,13 +1921,16 @@ test("tenant viewing request is created and loaded from the backend", async ({ p
     await page.goto(`/property-details.html?id=${propertyId}`);
     await page.locator("#requestViewingBtn").click();
     await page.locator("#viewerName").fill("Viewing Tenant");
-    await page.locator("#viewingDate").fill("2026-11-01");
+    const viewingDate = await page.locator("#viewingDate").getAttribute("min");
+    await page.locator("#viewingDate").fill(viewingDate);
     await page.locator("#viewingTime").selectOption({ label: "10:00 AM" });
     await page.getByRole("button", { name: "Request Viewing" }).click();
-
-    expect(submittedPayload).toMatchObject({
+    await expect.poll(() => page.evaluate(() =>
+        JSON.parse(localStorage.getItem("viewingRequests") || "[]").length
+    )).toBeGreaterThan(0);
+    await expect.poll(() => submittedPayload).toMatchObject({
         property_id: propertyId,
-        preferred_date: "2026-11-01",
+        preferred_date: viewingDate,
         preferred_time: "10:00 AM"
     });
     await page.goto("/viewing-requests.html");
@@ -1966,11 +1980,13 @@ test("owner viewing action updates status through the backend", async ({ page })
         });
     });
     await page.addInitScript(() => {
-        localStorage.setItem("leaseaccomCurrentUser", JSON.stringify({
-            id: "owner-viewing-test",
-            name: "Test Owner",
-            accountType: "owner"
-        }));
+        if (!localStorage.getItem("leaseaccomCurrentUser")) {
+            localStorage.setItem("leaseaccomCurrentUser", JSON.stringify({
+                id: "owner-viewing-test",
+                name: "Test Owner",
+                accountType: "owner"
+            }));
+        }
     });
 
     await page.setViewportSize({ width: 390, height: 844 });

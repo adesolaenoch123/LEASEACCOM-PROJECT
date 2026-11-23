@@ -87,12 +87,46 @@
     var hasSearchIntent = isPropertySearch(query);
     var area = query.match(/\b(?:in|near|around)\s+([^,.?!]+)/i);
     var propertyType = query.match(/\b(apartments?|houses?|homes?|duplex(?:es)?|shortlets?|offices?|shops?)\b/i);
-    var title = hasSearchIntent
-      ? "Searching for " + (propertyType ? propertyType[0].toLowerCase() + (area ? " in " + area[1].trim() : "") : "matching properties") + "..."
-      : "Thinking about your question...";
-    loader.innerHTML = '<div class="la-liquid-art" aria-hidden="true"><i></i><i></i><i></i><span></span></div><div class="la-liquid-copy"><strong></strong><span>This may take a few seconds</span></div>';
-    loader.querySelector(".la-liquid-copy strong").textContent = title;
+    loader.innerHTML =
+      '<div class="la-ai-loader-art" aria-hidden="true">' +
+        '<div class="la-ai-loader-shadow"></div>' +
+        '<div class="la-ai-loader-blob">' +
+          '<span class="la-ai-loader-eye left"></span>' +
+          '<span class="la-ai-loader-eye right"></span>' +
+          '<span class="la-ai-loader-point"></span>' +
+        '</div>' +
+      '</div>';
     return loader;
+  }
+
+  function loaderDuration(question) {
+    var text = String(question || "").trim();
+    var complex = text.length > 120 ||
+      (text.match(/\b(and|or|compare|explain|recommend|find|show)\b/gi) || []).length >= 4;
+    return complex ? 5000 : 3000;
+  }
+
+  function installLoaderStyles() {
+    if (document.getElementById("la-ai-loader-styles")) return;
+    var style = document.createElement("style");
+    style.id = "la-ai-loader-styles";
+    style.textContent =
+      ".la-liquid-loader{display:flex;align-items:center;justify-content:flex-start;width:72px;max-width:none;height:72px;min-height:72px;padding:0;border:0;border-radius:14px;background:transparent;overflow:hidden;animation:bubble-in .3s ease both}" +
+      ".la-ai-loader-art{position:relative;width:72px;height:72px;flex:0 0 72px;display:grid;place-items:center;isolation:isolate}" +
+      ".la-ai-loader-shadow{position:absolute;width:56px;height:12px;left:13px;bottom:2px;border-radius:50%;background:rgba(13,117,71,.32);filter:blur(.2px);animation:la-ai-shadow 1.4s ease-in-out infinite}" +
+      ".la-ai-loader-blob{position:absolute;z-index:2;width:58px;height:58px;top:4px;left:12px;border-radius:50% 50% 46% 46%;background:#dff8e8;border:2px solid #087c50;box-shadow:0 8px 20px rgba(8,124,80,.28),inset:-7px -6px 12px rgba(255,255,255,.88);animation:la-ai-float 1.4s ease-in-out infinite}" +
+      ".la-ai-loader-blob:before{content:\"\";position:absolute;width:55px;height:55px;left:1px;top:-1px;border-radius:48% 52% 50% 46%;animation:la-ai-morph 2.8s ease-in-out infinite}" +
+      ".la-ai-loader-eye{position:absolute;z-index:2;width:9px;height:16px;top:20px;border-radius:50%;background:#101311;animation:la-ai-blink 3.2s ease-in-out infinite}" +
+      ".la-ai-loader-eye.left{left:17px}.la-ai-loader-eye.right{right:17px}" +
+      ".la-ai-loader-point{position:absolute;z-index:-1;width:24px;height:30px;left:17px;bottom:-13px;border-radius:0 0 70% 70%;background:#dff8e8;border-bottom:2px solid #087c50;transform-origin:50% 0;clip-path:polygon(50% 100%,0 0,100% 0);filter:drop-shadow(0 5px 4px rgba(25,126,79,.16));animation:la-ai-point 1.4s ease-in-out infinite}" +
+      "@keyframes la-ai-float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-7px) scale(.98,1.02)}}" +
+      "@keyframes la-ai-morph{0%,100%{border-radius:48% 52% 50% 46%;transform:rotate(0)}50%{border-radius:55% 45% 48% 52%;transform:rotate(3deg)}}" +
+      "@keyframes la-ai-point{0%,100%{transform:scaleY(1) translateY(0)}50%{transform:scaleY(.82) translateY(-2px)}}" +
+      "@keyframes la-ai-blink{0%,42%,48%,100%{transform:scaleY(1)}45%{transform:scaleY(.12)}}" +
+      "@keyframes la-ai-shadow{0%,100%{transform:scaleX(1);opacity:.26}50%{transform:scaleX(.72);opacity:.16}}" +
+      "@media(max-width:820px){.la-liquid-loader{max-width:94%;padding:10px 12px}.la-ai-loader-art{width:72px;height:72px;flex-basis:72px}.la-ai-loader-blob{width:54px;height:54px;left:9px;top:3px}.la-ai-loader-eye{top:18px;width:9px;height:15px}.la-ai-loader-eye.left{left:15px}.la-ai-loader-eye.right{right:15px}.la-ai-loader-point{left:15px;width:24px;height:28px}.la-ai-loader-shadow{width:50px;left:11px}}" +
+      "@media(prefers-reduced-motion:reduce){.la-ai-loader-blob,.la-ai-loader-shadow,.la-ai-loader-point,.la-ai-loader-eye,.la-ai-loader-blob:before{animation-duration:.001ms!important;animation-iteration-count:1!important}}";
+    document.head.appendChild(style);
   }
 
   // ---------- Voice features ----------
@@ -127,7 +161,26 @@
 
   function addVoiceUI() {
     var form = document.getElementById("assistantForm");
-    if (!form || document.getElementById("laVoiceBtn")) return;
+    if (!form) return;
+
+    var existingMic = document.getElementById("laVoiceBtn");
+    if (existingMic) {
+      existingMic.addEventListener("click", function () {
+        var input = document.getElementById("assistantInput");
+        if (input) input.value = "How do I request a viewing?";
+        form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+      });
+    }
+    var existingSpeaker = document.getElementById("laSpeakerBtn");
+    if (existingSpeaker) {
+      existingSpeaker.addEventListener("click", function () {
+        voiceEnabled = !voiceEnabled;
+        existingSpeaker.classList.toggle("is-muted", !voiceEnabled);
+        existingSpeaker.setAttribute("aria-pressed", String(voiceEnabled));
+        existingSpeaker.title = voiceEnabled ? "Voice replies on" : "Voice replies off";
+      });
+    }
+    if (existingMic && existingSpeaker) return;
 
     var mic = document.createElement("button");
     mic.type = "button";
@@ -198,7 +251,10 @@
   function enhance() {
     ensurePanel();
     setupVoice();
-    addVoiceUI();
+    installLoaderStyles();
+    requestAnimationFrame(function () {
+      addVoiceUI();
+    });
     var input = document.getElementById("assistantInput");
     var form = document.getElementById("assistantForm");
     var messages = document.getElementById("assistantMessages");
@@ -245,7 +301,7 @@
         var answer = findAnswer(q);
         addBot(answer);
         speak(answer);
-      }, 3000);
+      }, loaderDuration(q));
     }
 
     document.querySelectorAll("[data-assistant-prompt]").forEach(function (button) {

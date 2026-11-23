@@ -590,7 +590,8 @@ function loadFeatured() {
             return [];
         }
         const request = parseAssistantRequest(query);
-        const matches = properties.filter((property) => (
+        const liveProperties = Array.isArray(window.properties) ? window.properties : properties;
+        const matches = liveProperties.filter((property) => (
             isLeaseAccomPropertyPublic(property) &&
             (!request.location || [property.city, property.location].some((value) =>
                 String(value || "").toLowerCase().includes(request.location.toLowerCase())
@@ -2268,6 +2269,26 @@ const tenantDashboard =
     document.getElementById("savedProperties");
 
 if (tenantDashboard) {
+    window.LeaseAccomRefreshTenantSaved = function () {
+        const ids = typeof getSavedProperties === "function"
+            ? getSavedProperties().map(String)
+            : [];
+        const count = document.getElementById("savedCount");
+        if (count) count.textContent = String(ids.length);
+
+        const savedContainer = document.getElementById("savedProperties");
+        const emptySaved = document.getElementById("emptySaved");
+        const savedProperties = (Array.isArray(properties) ? properties : [])
+            .filter(property => ids.includes(String(property.id)));
+
+        if (savedContainer) {
+            savedContainer.innerHTML = savedProperties
+                .map(createPropertyCard)
+                .join("");
+            if (typeof activateSaveButtons === "function") activateSaveButtons();
+        }
+        if (emptySaved) emptySaved.style.display = savedProperties.length ? "none" : "";
+    };
 
     const currentUser = getCurrentUser();
 

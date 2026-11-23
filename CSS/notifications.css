@@ -529,6 +529,9 @@ body.lh-notifications-open {
 .owner-notif-item strong { color: #183b2a !important; }
 .owner-notif-item p, .owner-notif-panel .owner-muted { color: #617268 !important; }
 @media (max-width: 900px) {
+  body.lh-owner-notifications-open {
+    overflow: hidden;
+  }
   #ownerNotifPanel:not([hidden]) {
     position: fixed !important; left: 12px !important; right: 12px !important; top: 50% !important; bottom: auto !important;
     width: auto !important; max-width: 420px !important; max-height: min(68dvh, 560px) !important;
