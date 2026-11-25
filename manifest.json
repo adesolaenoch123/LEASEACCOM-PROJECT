@@ -22,5 +22,20 @@
       "type": "image/png",
       "purpose": "any"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Nearby homes",
+      "short_name": "Map",
+      "description": "Explore approved LeaseAccom rental homes on the map.",
+      "url": "./map.html",
+      "icons": [
+        {
+          "src": "IMAGES/leaseaccom-pwa-square-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

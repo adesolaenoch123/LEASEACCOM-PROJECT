@@ -8229,6 +8229,13 @@ a.logo img {
   display: none;
 }
 
+.la-bottom-nav .la-map-pin-icon {
+  width: 22px;
+  height: 22px;
+  display: block;
+  flex: 0 0 22px;
+}
+
 @media (max-width: 820px) {
   .la-bottom-nav {
     display: flex;
@@ -8997,6 +9004,10 @@ body.owner-lounge-body[data-owner-page="dashboard"] .owner-featured-video {
 }
 .la-owner-bottom-nav a i { font-size: 20px; }
 .la-owner-bottom-nav a.is-active { color: #0d7547; }
+.la-owner-bottom-nav a.is-active {
+  border-radius: 12px;
+  background: #e9f7ef;
+}
 @media (max-width: 900px) {
   .la-owner-bottom-nav { display: flex !important; }
   body.la-has-bottom-nav {

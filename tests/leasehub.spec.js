@@ -1008,9 +1008,10 @@ test("notification panels are accessible on mobile app screens", async ({ page }
     expect(ownerLogoBounds.x).toBeLessThan(ownerMenuBounds.x);
     expect(ownerMenuBounds.x).toBeGreaterThan(864 / 2);
     const ownerBottomNav = page.locator(".la-owner-bottom-nav");
-    await expect(ownerBottomNav.locator("a")).toHaveCount(4);
+    await expect(ownerBottomNav.locator("a")).toHaveCount(5);
+    await expect(ownerBottomNav).toContainText("Map");
     await expect(ownerBottomNav).not.toContainText("Plans");
-    await expect(ownerBottomNav).toContainText("Payments");
+    await expect(ownerBottomNav).toContainText("Profile");
     await expect(ownerBottomNav).toBeVisible();
     await expect.poll(() => page.evaluate(() =>
         document.documentElement.scrollWidth <= window.innerWidth
@@ -2142,7 +2143,8 @@ test("owner dashboard shows the house tour and subscription plans", async ({ pag
     await expect(page.locator(".owner-brand-text img")).toHaveAttribute("src", "IMAGES/leaseaccom-logo-full.png");
     await expect(page.locator(".owner-brand-text img")).toBeVisible();
     await expect(page.locator(".owner-topbar-actions")).toBeHidden();
-    await expect(page.locator(".la-owner-bottom-nav a")).toHaveCount(4);
+    await expect(page.locator(".la-owner-bottom-nav a")).toHaveCount(5);
+    await expect(page.locator(".la-owner-bottom-nav")).toContainText("Map");
     await expect(page.locator(".la-owner-bottom-nav")).not.toContainText("Plans");
     await page.locator("#ownerMenuToggle").click();
     await expect(page.locator("#ownerNotifBtn")).toBeVisible();

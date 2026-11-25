@@ -12,6 +12,7 @@
   var items = [
     { href: "index.html", icon: "bx-home-alt", label: "Home", match: /^(index\.html)?$/ },
     { href: "properties.html", icon: "bx-search", label: "Properties", match: /properties|shortlets|commercial|student|hotels|property-details|saved|compare/ },
+    { href: "map.html", icon: "bx-map-pin", label: "Map", match: /^map\.html$/ },
     { href: "messages.html", icon: "bx-message-dots", label: "Messages", match: /messages|viewing-requests/ },
     { href: "tenant-dashboard.html", icon: "bx-user", label: "Profile", match: /tenant-dashboard|apply|rental-agreement/ }
   ];
@@ -24,14 +25,17 @@
     nav.innerHTML = items
       .map(function (item) {
         var active = item.match.test(page) ? " is-active" : "";
+        var icon = item.label === "Map"
+          ? '<svg class="la-map-pin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>'
+          : '<i class="bx ' + item.icon + '" aria-hidden="true"></i>';
         return (
           '<a href="' +
           item.href +
           '" class="' +
           active.trim() +
-          '"><i class="bx ' +
-          item.icon +
-          '" aria-hidden="true"></i><span>' +
+          '">' +
+          icon +
+          '<span>' +
           item.label +
           "</span></a>"
         );

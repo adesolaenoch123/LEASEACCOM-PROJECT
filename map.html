@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>Nearby homes — LeaseAccom</title>
+  <link rel="stylesheet" href="CSS/style.css">
+  <link rel="stylesheet" href="CSS/map.css">
+  <link rel="stylesheet" href="https://cdn.boxicons.com/3.0.8/fonts/basic/boxicons.min.css">
+</head>
+<body class="la-map-page la-has-bottom-nav">
+  <header class="map-header">
+    <div class="map-title-row">
+      <a class="map-back" href="index.html" aria-label="Back to home"><i class="bx bx-chevron-left" aria-hidden="true"></i></a>
+      <h1>Nearby homes</h1>
+      <a class="map-brand" href="index.html" aria-label="LeaseAccom home">
+        <img src="IMAGES/leaseaccom-logo-icon.png" alt="">
+      </a>
+    </div>
+    <div class="map-search-row">
+      <label class="map-search">
+        <i class="bx bx-search" aria-hidden="true"></i>
+        <input id="nearbySearch" type="search" placeholder="Search nearby..." autocomplete="off" aria-label="Search nearby homes">
+      </label>
+      <button id="mapFilterToggle" class="map-filter-toggle" type="button" aria-label="Filter homes" aria-expanded="false">
+        <i class="bx bx-slider-alt" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="map-filter-panel" id="mapFilterPanel" hidden>
+      <label for="mapTypeFilter">Property type</label>
+      <select id="mapTypeFilter">
+        <option value="">All homes</option>
+        <option value="apartment">Apartments</option>
+        <option value="house">Houses</option>
+        <option value="duplex">Duplexes</option>
+        <option value="shortlet">Shortlets</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="map-main">
+    <div id="nearbyMap" class="nearby-map" role="application" aria-label="Google Map showing nearby approved homes"></div>
+    <div id="mapStatus" class="map-status" role="status" aria-live="polite">Loading nearby homes...</div>
+    <button id="mapLocate" class="map-locate" type="button" aria-label="Center map on my location" title="My location">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="2.5"></circle><path d="M12 2v2m0 16v2M2 12h2m16 0h2"></path></svg>
+    </button>
+
+    <section class="nearby-sheet" aria-labelledby="nearbyListingsTitle">
+      <div class="nearby-sheet-heading">
+        <h2 id="nearbyListingsTitle">Nearby listings</h2>
+        <a href="properties.html">See all <i class="bx bx-right-arrow-alt" aria-hidden="true"></i></a>
+      </div>
+      <div class="nearby-listings" id="nearbyListings" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <script src="JS/data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="JS/supabase-client.js"></script>
+  <script src="JS/leaseaccom-live-mode.js"></script>
+  <script src="JS/leaseaccom-cloud.js"></script>
+  <script src="JS/leaseaccom-data.js"></script>
+  <script src="JS/config.js"></script>
+  <script src="JS/leaseaccom-mobile-nav.js"></script>
+  <script src="JS/map.js"></script>
+</body>
+</html>
