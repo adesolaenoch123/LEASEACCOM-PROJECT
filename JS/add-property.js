@@ -6,6 +6,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!form) return;
 
     const MIN_IMAGES = 3;
+    const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
     let MAX_IMAGES = 10;
     let MAX_VIDEOS = 2;
     let selectedVideos = [];
@@ -219,15 +220,16 @@ document.addEventListener("DOMContentLoaded", async () => {
         showFormStatus("Processing photos…", "success");
         // Accept image/* and common mobile types with empty type
         const valid = files.filter(file =>
-            (file.type && file.type.startsWith("image/")) ||
-            /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(file.name || "")
+              file.size <= MAX_IMAGE_BYTES &&
+              ((file.type && file.type.startsWith("image/")) ||
+              /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(file.name || ""))
         );
         if (!valid.length) {
             showFormStatus("No usable images found. Use JPG, PNG or WEBP.");
             imageInput.value = "";
             return;
         }
-        if (valid.length !== files.length) showFormStatus("Some files were skipped (not images).");
+          if (valid.length !== files.length) showFormStatus("Some files were skipped. Use supported images under 10MB each.");
         const room = MAX_IMAGES - selectedImages.length;
         if (room <= 0) {
             showFormStatus(`Maximum ${MAX_IMAGES} photos reached.`);

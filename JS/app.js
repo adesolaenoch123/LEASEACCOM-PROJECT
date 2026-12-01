@@ -609,18 +609,53 @@ function loadFeatured() {
         results.className = "assistant-results";
 
         matches.forEach((property) => {
-            const result = document.createElement("div");
+            const result = document.createElement("article");
             result.className = "assistant-result";
-            result.innerHTML = `
-                <strong>${property.title}</strong>
-                <span>${property.location} · ₦${new Intl.NumberFormat("en-NG").format(property.price)} / ${property.period}</span>
-                <div class="assistant-result-actions">
-                    <button type="button" class="assistant-view-property">View</button>
-                    <button type="button" class="assistant-save-property">Save</button>
-                    <a class="assistant-apply-property" href="apply.html?property=${property.id}">Apply</a>
-                    <a class="assistant-contact-property" href="property-details.html?id=${property.id}">View details</a>
-                </div>
+            const propertyId = String(property.id);
+            const detailsUrl = `property-details.html?id=${encodeURIComponent(propertyId)}`;
+            const title = property.title || "LeaseAccom property";
+            const imageUrl = (Array.isArray(property.images) ? property.images.find(Boolean) : property.images) ||
+                property.image ||
+                "";
+            const preview = document.createElement("a");
+            preview.className = "assistant-result-preview";
+            preview.href = detailsUrl;
+            preview.setAttribute("aria-label", `View details for ${title}`);
+
+            const thumbnail = document.createElement("div");
+            thumbnail.className = "assistant-result-image-placeholder";
+            thumbnail.setAttribute("aria-hidden", "true");
+            thumbnail.textContent = "Photo unavailable";
+            if (imageUrl) {
+                const image = document.createElement("img");
+                image.src = imageUrl;
+                image.alt = title;
+                image.loading = "lazy";
+                image.onerror = () => image.replaceWith(thumbnail);
+                preview.appendChild(image);
+            } else {
+                preview.appendChild(thumbnail);
+            }
+
+            const copy = document.createElement("span");
+            copy.className = "assistant-result-copy";
+            const heading = document.createElement("strong");
+            heading.textContent = title;
+            const details = document.createElement("span");
+            details.textContent = `${property.location || property.city || "Location not specified"} · ₦${new Intl.NumberFormat("en-NG").format(property.price)} / ${property.period || "year"}`;
+            copy.append(heading, details);
+            preview.appendChild(copy);
+            result.appendChild(preview);
+
+            const actions = document.createElement("div");
+            actions.className = "assistant-result-actions";
+            actions.innerHTML = `
+                <button type="button" class="assistant-view-property">View</button>
+                <button type="button" class="assistant-save-property">Save</button>
+                <a class="assistant-apply-property" href="apply.html?property=${encodeURIComponent(propertyId)}">Apply</a>
+                <a class="assistant-contact-property" href="${detailsUrl}">View details</a>
             `;
+            result.appendChild(actions);
 
             result.querySelector(".assistant-view-property").addEventListener(
                 "click",

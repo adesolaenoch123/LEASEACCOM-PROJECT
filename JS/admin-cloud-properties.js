@@ -5,7 +5,7 @@
   "use strict";
 
   async function loadPending() {
-    var client = window.leaseaccomSupabase || window.leaseaccomSupabase;
+    var client = window.leaseaccomSupabase || window.leasehubSupabase;
     var box = document.getElementById("adminPendingProperties") || document.getElementById("admPropertyQueue");
     if (!client || !box) return;
 
@@ -20,7 +20,7 @@
       if (error) throw error;
       var rows = data || [];
       if (!rows.length) {
-        box.innerHTML = '<p class="ov-adm-empty">No pending properties.</p>';
+        box.innerHTML = '<p class="ov-adm-empty">No pending properties right now. New owner listings will appear here after submission.</p>';
         return;
       }
       box.innerHTML = rows.map(function (p) {
@@ -43,12 +43,19 @@
         btn.addEventListener("click", function () { setPropStatus(btn.getAttribute("data-reject-prop"), "rejected", "rejected"); });
       });
     } catch (e) {
-      box.innerHTML = "<p>Could not load cloud properties. " + escapeHtml(e.message || "") + "</p>";
+      box.innerHTML =
+        '<div class="ov-adm-empty">' +
+        "<p>We could not load pending properties.</p>" +
+        '<p class="ov-adm-meta">' + escapeHtml(e.message || "Check your connection and admin access.") + "</p>" +
+        '<button type="button" class="ov-adm-approve" data-retry-properties>Try again</button>' +
+        "</div>";
+      var retry = box.querySelector("[data-retry-properties]");
+      if (retry) retry.addEventListener("click", loadPending);
     }
   }
 
   async function setPropStatus(id, verification, listing) {
-    var client = window.leaseaccomSupabase || window.leaseaccomSupabase;
+    var client = window.leaseaccomSupabase || window.leasehubSupabase;
     if (!client) return;
     var { error } = await client.from("properties").update({
       verification_status: verification,

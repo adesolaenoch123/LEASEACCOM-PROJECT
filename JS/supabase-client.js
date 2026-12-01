@@ -29,7 +29,7 @@
 
   // Always expose so LeaseAccomData.hasSb() and other code can check safely
   window.leaseaccomSupabase = leaseaccomSupabase;
-  window.leaseaccomSupabase = leaseaccomSupabase;
+  window.leasehubSupabase = leaseaccomSupabase;
 
   function rememberSessionToken(token) {
     if (token) {

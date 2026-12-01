@@ -107,6 +107,7 @@
     if (!hasSb()) return { error: "offline" };
     var patch = {
       verification_status: status,
+      listing_status: status === "approved" ? "live" : status,
       updated_at: new Date().toISOString()
     };
     if (reason) patch.rejection_reason = reason;
@@ -131,7 +132,8 @@
       image: payload.image || (payload.images && payload.images[0]) || "",
       images: payload.images || [],
       owner_name: payload.ownerName || "Owner",
-      verification_status: "pending"
+      verification_status: "pending",
+      listing_status: "pending"
     };
     return await sb().from("properties").insert(row).select().single();
   }

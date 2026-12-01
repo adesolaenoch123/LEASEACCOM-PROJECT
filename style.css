@@ -8922,3 +8922,27 @@ body:not(.is-landing-page) .navbar .logo .logo-text,
 .property-card .property-share-menu[hidden] { display: none; }
 .property-card .property-share-menu a, .property-card .property-share-menu button { padding: 9px 10px; border: 0; border-radius: 6px; color: #26362d; background: transparent; text-align: left; text-decoration: none; font: inherit; font-size: 13px; cursor: pointer; }
 .property-card .property-share-menu a:hover, .property-card .property-share-menu button:hover { color: #056640; background: #eaf7ef; }
+@media (max-width: 640px) {
+  .add-property-layout,
+  .add-property-page {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .add-property-page {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .form-grid label,
+  .form-grid input,
+  .form-grid select,
+  .form-grid textarea {
+    min-width: 0;
+    max-width: 100%;
+  }
+}

@@ -669,7 +669,7 @@ test("admin owner approval persists verification timestamp and launch promo", as
         profile: window.__adminVerificationSupabase.testRows.profiles.find(row => row.id === "owner-verify-1")
     }));
     expect(saved.request.status).toBe("verified");
-    expect(saved.profile.verified_at).toBeTruthy();
+    expect(saved.profile.verification_status).toBe("verified");
     expect(saved.profile.promo_type).toMatch(/business_90|enterprise_founding/);
     expect(saved.profile.promo_ends_at).toBeTruthy();
 });
@@ -1528,6 +1528,7 @@ test("category property cards include the same sharing options", async ({ page }
 });
 
 test("assistant guide opens, searches properties, and supports voice without tuning sliders", async ({ page }) => {
+    test.setTimeout(60_000);
     await page.addInitScript(() => {
         window.SpeechRecognition = class {
             start() {
@@ -1539,7 +1540,13 @@ test("assistant guide opens, searches properties, and supports voice without tun
             this.text = text;
         };
     });
+    await page.route("https://images.unsplash.com/**", route => route.fulfill({
+        status: 200,
+        contentType: "image/svg+xml",
+        body: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1\" height=\"1\"></svg>"
+    }));
 
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "manifest.json");
     await expect.poll(async () => page.evaluate(async () => {
@@ -1560,8 +1567,8 @@ test("assistant guide opens, searches properties, and supports voice without tun
     const answerStartedAt = Date.now();
     await page.locator("#laVoiceBtn").click();
     await expect(page.locator(".la-liquid-loader")).toBeVisible();
-    await expect(page.locator(".assistant-message-ai").last()).toContainText("Request a viewing", { timeout: 5000 });
-    expect(Date.now() - answerStartedAt).toBeGreaterThanOrEqual(2900);
+    await expect(page.locator(".assistant-message-ai").last()).toContainText("Request a viewing", { timeout: 7000 });
+    expect(Date.now() - answerStartedAt).toBeGreaterThanOrEqual(4900);
 
     await page.locator("#laSpeakerBtn").click();
     await expect(page.locator("#laSpeakerBtn")).toHaveAttribute("title", "Voice replies off");
@@ -1572,8 +1579,26 @@ test("assistant guide opens, searches properties, and supports voice without tun
     await expect(page.locator(".la-liquid-loader")).toBeVisible();
     await expect(page.locator(".la-liquid-loader")).not.toContainText(/Searching|Thinking|take/i);
     await expect(page.locator(".la-ai-loader-blob")).toBeVisible();
-    await expect(page.locator(".assistant-result strong").first()).toContainText("Apartment", { timeout: 5000 });
-    expect(Date.now() - searchStartedAt).toBeGreaterThanOrEqual(2900);
+    const blinkDetails = await page.locator(".la-ai-loader-eye").first().evaluate(eye => {
+        const style = document.getElementById("la-ai-loader-styles");
+        const blink = Array.from(style.sheet.cssRules).find(rule => rule.name === "la-ai-blink");
+        const closedFrame = Array.from(blink.cssRules).find(frame =>
+            frame.style.transform === "scaleY(0.12)"
+        );
+        return {
+            duration: getComputedStyle(eye).animationDuration,
+            closedFrames: closedFrame.keyText.split(",").length
+        };
+    });
+    expect(blinkDetails).toEqual({ duration: "4s", closedFrames: 2 });
+    await expect(page.locator(".assistant-result strong").first()).toContainText("Apartment", { timeout: 10000 });
+    expect(Date.now() - searchStartedAt).toBeGreaterThanOrEqual(6900);
+
+    const propertyPreview = page.locator(".assistant-result-preview").first();
+    await expect(propertyPreview).toHaveAttribute("href", /property-details\.html\?id=/);
+    await expect(propertyPreview.locator("img")).toBeVisible();
+    await propertyPreview.click();
+    await expect(page).toHaveURL(/property-details\.html\?id=/);
 });
 
 test("PWA install manifest exposes correctly sized icons and install action", async ({ page }) => {

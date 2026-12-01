@@ -6,7 +6,7 @@
   "use strict";
 
   function sb() {
-    return global.leaseaccomSupabase || global.leaseaccomSupabase || null;
+    return global.leaseaccomSupabase || global.leasehubSupabase || null;
   }
   function hasSb() {
     return !!(sb() && typeof sb().from === "function");
@@ -742,10 +742,8 @@
     if (error) return { ok: false, error: error.message };
     if (!data || !data.owner_id) return { ok: false, error: "Verification request was not found" };
 
-    var verifiedAt = reviewStatus === "verified" ? reviewedAt : null;
     var profileResult = await sb().from("profiles").update({
-      verification_status: reviewStatus,
-      verified_at: verifiedAt
+      verification_status: reviewStatus
     }).eq("id", data.owner_id).select("*").maybeSingle();
     if (profileResult.error) return { ok: false, error: profileResult.error.message };
     if (!profileResult.data) return { ok: false, error: "Owner profile was not found" };

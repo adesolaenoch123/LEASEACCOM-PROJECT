@@ -9,18 +9,22 @@
     ? new URL(".", document.currentScript.src)
     : new URL("JS/", document.baseURI);
 
-  function loadAssistantGuide() {
-    if (window.LeaseAccomAssistantGuide) return;
-    if (document.querySelector('script[data-assistant-guide]')) {
-      document.querySelector('script[data-assistant-guide]').addEventListener("load", function () {
-        if (typeof window.requestAnimationFrame === "function") window.requestAnimationFrame(function () {});
-      }, { once: true });
+  function loadAssistantGuide(onReady, onError) {
+    var existingScript = document.querySelector("script[data-assistant-guide]");
+    if (existingScript) {
+      if (existingScript.dataset.assistantGuideLoaded === "true") {
+        onReady();
+        return;
+      }
+      existingScript.addEventListener("load", onReady, { once: true });
+      existingScript.addEventListener("error", onError, { once: true });
       return;
     }
     var script = document.createElement("script");
-    script.src = new URL("assistant-guide.js", scriptBase).href + "?v=20261123-ai-face-only";
+    script.src = new URL("assistant-guide.js", scriptBase).href + "?v=20261201-assistant-loader-cards";
     script.dataset.assistantGuide = "true";
-    script.defer = true;
+    script.addEventListener("load", onReady, { once: true });
+    script.addEventListener("error", onError, { once: true });
     document.body.appendChild(script);
   }
 
@@ -78,6 +82,17 @@
       });
     }
 
+    button.hidden = true;
+    loadAssistantGuide(
+      function () {
+        button.hidden = false;
+      },
+      function () {
+        console.error("LeaseAccom Assistant could not be loaded.");
+        button.hidden = false;
+      }
+    );
+
     document.getElementById("assistantClose")?.addEventListener("click", function () {
       var assistant = document.getElementById("assistantPanel");
       assistant?.classList.remove("is-open");
@@ -85,7 +100,6 @@
       button.setAttribute("aria-expanded", "false");
     });
 
-    loadAssistantGuide();
   }
 
   if (document.readyState === "loading") {
