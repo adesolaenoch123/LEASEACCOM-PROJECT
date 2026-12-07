@@ -2,7 +2,7 @@
    Network-first for HTML so site updates appear in the installed app.
    Cache-first for static assets.
 */
-const CACHE = "leaseaccom-pwa-v18";
+const CACHE = "leaseaccom-pwa-v19";
 
 self.addEventListener("install", function (event) {
   event.waitUntil(
@@ -12,8 +12,11 @@ self.addEventListener("install", function (event) {
           "./",
           "./index.html",
           "./map.html",
+          "./login.html",
+          "./register.html",
           "./manifest.json",
           "./CSS/style.css",
+          "./CSS/auth.css",
           "./CSS/map.css",
           "./CSS/owner-messages.css",
           "./CSS/tenant-messages.css",
