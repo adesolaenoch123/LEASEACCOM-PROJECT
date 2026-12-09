@@ -28,7 +28,7 @@ body.auth-body .assistant-launcher {
     background: #063e2b;
 }
 
-.auth-hero-video,
+.auth-hero-slideshow,
 .auth-hero-shade {
     position: absolute;
     z-index: -1;
@@ -37,15 +37,98 @@ body.auth-body .assistant-launcher {
     height: 100%;
 }
 
-.auth-hero-video {
+.auth-hero-slide {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
     object-position: center;
+    opacity: 0;
+    transition: opacity .7s ease-in-out;
+}
+
+.auth-hero-slide.is-active {
+    opacity: 1;
 }
 
 .auth-hero-shade {
     background:
         linear-gradient(180deg, rgba(6, 25, 17, .12) 5%, rgba(3, 32, 21, .08) 30%, rgba(2, 34, 23, .86) 100%),
         linear-gradient(90deg, rgba(3, 32, 21, .24), transparent 80%);
+}
+
+.auth-hero-wave {
+    position: absolute;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.auth-hero-wave--horizontal {
+    display: none;
+    left: 0;
+    bottom: -5px;
+    width: 100%;
+    height: clamp(68px, 10vh, 112px);
+}
+
+.auth-hero-wave--vertical {
+    top: 0;
+    right: -1px;
+    width: clamp(56px, 7vw, 88px);
+    height: 100%;
+}
+
+.auth-hero-wave .wave-layer {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: auth-wave-float 5.5s ease-in-out infinite alternate;
+}
+
+.auth-hero-wave--vertical .wave-layer {
+    animation-name: auth-wave-float-x;
+}
+
+.auth-hero-wave .wave-back {
+    fill: #8ce0b2;
+    opacity: .34;
+    animation-delay: -2s;
+}
+
+.auth-hero-wave .wave-middle {
+    fill: #d0f0de;
+    opacity: .86;
+    animation-duration: 6.5s;
+    animation-delay: -1s;
+}
+
+.auth-hero-wave .wave-front {
+    fill: #fff;
+    animation-duration: 5s;
+    animation-delay: -.5s;
+}
+
+.auth-hero-wave .wave-edge {
+    fill: none;
+    stroke: #8ce0b2;
+    stroke-width: 2;
+    opacity: .9;
+}
+
+.auth-hero-wave .wave-edge-secondary {
+    stroke: #d0f0de;
+    stroke-width: 3;
+    opacity: .95;
+}
+
+@keyframes auth-wave-float {
+    from { transform: translateY(-3px); }
+    to { transform: translateY(3px); }
+}
+
+@keyframes auth-wave-float-x {
+    from { transform: translateX(-3px); }
+    to { transform: translateX(3px); }
 }
 
 .auth-hero-brand {
@@ -328,6 +411,13 @@ body.auth-body .assistant-launcher {
     font-weight: 700;
 }
 
+.auth-form .auth-terms a {
+    font-size: 11px;
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 2px;
+}
+
 .auth-form-options a:hover,
 .auth-legal a:hover,
 .auth-terms a:hover,
@@ -532,6 +622,14 @@ body.auth-body .assistant-launcher {
         padding: 16px 20px;
     }
 
+    .auth-hero-wave--horizontal {
+        display: block;
+    }
+
+    .auth-hero-wave--vertical {
+        display: none;
+    }
+
     .auth-hero-copy {
         display: none;
     }
@@ -585,8 +683,12 @@ body.auth-body .assistant-launcher {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .auth-hero-video {
-        display: none;
+    .auth-hero-slide {
+        transition: none;
+    }
+
+    .auth-hero-wave .wave-layer {
+        animation: none;
     }
 
     .auth-input,

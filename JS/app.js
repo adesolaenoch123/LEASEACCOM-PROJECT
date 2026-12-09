@@ -262,7 +262,14 @@ function createPropertyCard(property) {
 
                 </div>
 
-                ${propertyShareMarkup(property)}
+                <div class="property-actions">
+                    <button type="button" class="view-property-btn"
+                        aria-label="View property details"
+                        onclick="event.stopPropagation(); openProperty('${String(property.id).replace(/'/g, "")}');">
+                        View <i class="bx bx-arrow-right" aria-hidden="true"></i>
+                    </button>
+                    ${propertyShareMarkup(property)}
+                </div>
 
             </div>
 

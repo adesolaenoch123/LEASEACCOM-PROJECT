@@ -14,17 +14,31 @@
 <body class="auth-body">
     <main class="auth-layout">
         <section class="auth-hero" aria-label="LeaseAccom homes">
-            <video class="auth-hero-video" autoplay muted loop playsinline aria-hidden="true">
-                <source src="IMAGES/properties-hero.mp4" type="video/mp4">
-            </video>
+            <div class="auth-hero-slideshow" aria-hidden="true">
+                <img class="auth-hero-slide is-active" src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&amp;fit=crop&amp;w=1200&amp;q=70" alt="" fetchpriority="high" loading="eager" decoding="async">
+                <img class="auth-hero-slide" src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&amp;fit=crop&amp;w=1200&amp;q=70" alt="" fetchpriority="low" loading="eager" decoding="async">
+                <img class="auth-hero-slide" src="https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&amp;fit=crop&amp;w=1200&amp;q=70" alt="" fetchpriority="low" loading="eager" decoding="async">
+                <img class="auth-hero-slide" src="https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&amp;fit=crop&amp;w=1200&amp;q=70" alt="" fetchpriority="low" loading="eager" decoding="async">
+                <img class="auth-hero-slide" src="https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&amp;fit=crop&amp;w=1200&amp;q=70" alt="" fetchpriority="low" loading="eager" decoding="async">
+            </div>
             <div class="auth-hero-shade"></div>
+            <svg class="auth-hero-wave auth-hero-wave--horizontal" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                <path class="wave-layer wave-back" d="M0 44 C120 4 240 4 360 44 S600 84 720 44 S960 4 1080 44 S1320 84 1440 44 L1440 110 L0 110 Z"></path>
+                <path class="wave-layer wave-middle" d="M0 58 C120 18 240 18 360 58 S600 98 720 58 S960 18 1080 58 S1320 98 1440 58 L1440 110 L0 110 Z"></path>
+                <path class="wave-layer wave-front" d="M0 72 C120 32 240 32 360 72 S600 100 720 72 S960 32 1080 72 S1320 100 1440 72 L1440 110 L0 110 Z"></path>
+            </svg>
+            <svg class="auth-hero-wave auth-hero-wave--vertical" viewBox="0 0 100 900" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                <path class="wave-layer wave-front" d="M62 0 C24 75 24 150 62 225 S100 375 62 450 S24 600 62 675 S100 825 62 900 L100 900 L100 0 Z"></path>
+                <path class="wave-layer wave-edge" d="M72 0 C44 75 44 150 72 225 S100 375 72 450 S44 600 72 675 S100 825 72 900"></path>
+                <path class="wave-layer wave-edge wave-edge-secondary" d="M82 0 C62 75 62 150 82 225 S100 375 82 450 S62 600 82 675 S100 825 82 900"></path>
+            </svg>
             <a class="auth-hero-brand" href="index.html" aria-label="LeaseAccom home">
                 <img src="IMAGES/leaseaccom-logo-icon.png" alt="">
                 <span><strong>LEASEACCOM</strong><small>FIND YOUR SPACE WITH EASE</small></span>
             </a>
             <div class="auth-hero-copy">
                 <p class="auth-eyebrow">YOUR NEXT CHAPTER STARTS HERE</p>
-                <h1>Find Your<br>Perfect Home<br>in <span>Nigeria</span></h1>
+                <h1>Find Your<br>Space<br><span>With Ease</span></h1>
                 <p class="auth-hero-services">Rent <i></i> Shortlets <i></i> Hotels &amp; Lodges<br>Commercial <i></i> Student Housing</p>
                 <div class="auth-benefits" aria-label="LeaseAccom benefits">
                     <span><b aria-hidden="true">✓</b>Verified<br>Listings</span>
@@ -104,6 +118,7 @@
         </section>
     </main>
 
+    <script src="JS/auth-hero-slideshow.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="JS/supabase-client.js"></script>
     <script src="JS/platform-flags.js"></script>
