@@ -361,6 +361,12 @@ const LEASEACCOM_MIN_DESCRIPTION = 40;
  */
 function isPropertyPublic(property) {
     if (!property || isPropertyRejected(property)) return false;
+    const availability = String(
+        property.availabilityStatus ||
+        property.availability_status ||
+        "available"
+    ).trim().toLowerCase();
+    if (availability !== "available") return false;
     if (getListingStatus(property) !== "live") return false;
 
     const photos = countPropertyPhotos(property);

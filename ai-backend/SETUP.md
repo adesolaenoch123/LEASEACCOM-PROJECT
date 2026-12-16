@@ -49,6 +49,7 @@
 4. Approved listings must exist in `public.properties`; listing IDs submitted by the frontend must match these rows, and owner IDs must be Supabase Auth user IDs. Public listings require at least four images and a description of at least 40 characters.
 5. Create `ai-backend/.env` from `.env.example`. Set the project URL, anon key, and service-role key. Keep the service-role key only on the server; never put the service-role key in frontend JavaScript or a tracked file.
 6. Keep `ALLOW_DEMO_AUTH=false` except for isolated local tests. Admin authorization comes only from trusted Supabase `app_metadata.role`; never set it from a user-editable profile field.
+7. Apply the root SQL migrations in order through `migrations/018_property_payment_workflow.sql` before enabling the payment flow. This migration adds confirmed fee fields, property availability controls, payment records, and the RPCs used to verify payments and notify participants. Do not apply it until the preceding migrations are in place.
 
 ## Local Development
 
@@ -73,3 +74,14 @@ Deploy the FastAPI service at an HTTPS URL. Set `CORS_ORIGINS` to the exact fron
 ```
 
 Do not deploy until the Supabase schema and approved property rows have been migrated. Applications require an approved property in `public.properties`; the backend derives the owner from that record rather than trusting a browser-supplied owner ID.
+
+### Property payments
+
+Property checkout is only enabled when both backend settings are configured:
+
+- `PAYSTACK_SECRET_KEY`: Paystack secret key, stored only in the backend environment.
+- `PAYSTACK_CALLBACK_URL`: absolute HTTPS URL of the deployed frontend's `payment-result.html`.
+
+In the Paystack dashboard, set the webhook URL to `https://<backend-host>/webhooks/paystack`. The endpoint validates Paystack's `x-paystack-signature` using `PAYSTACK_SECRET_KEY`; do not proxy or rewrite the request body before signature validation.
+
+The backend verifies transactions with Paystack before changing a property's availability. Only the advertised price plus confirmed owner-entered fees are charged; estimates are excluded. Once verified, the listing is removed from public results and remains visible to its owner. Relisting submits it for review again. Apply migration 018 and configure the backend variables and webhook before enabling checkout in production.

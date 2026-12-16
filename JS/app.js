@@ -4430,7 +4430,13 @@ function getLeaseAccomVerificationStatus(property) {
 }
 
 function isLeaseAccomPropertyPublic(property) {
-    return getLeaseAccomVerificationStatus(property) === "approved";
+    const availability = String(
+        property?.availabilityStatus ||
+        property?.availability_status ||
+        "available"
+    ).trim().toLowerCase();
+    return availability === "available" &&
+        getLeaseAccomVerificationStatus(property) === "approved";
 }
 
 function isLeaseAccomPropertyVerified(property) {

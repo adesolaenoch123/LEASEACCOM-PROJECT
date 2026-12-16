@@ -7,6 +7,7 @@
   const STORE_KEY = 'leaseaccom_owner_store_v1';
   const NOTIF_KEY = 'leaseaccom_owner_notifs_v1';
   let backendNotifications = null;
+  let backendNotificationSource = null;
 
   function currentUser() {
     try {
@@ -168,12 +169,37 @@
   }
 
   async function loadBackendNotifications() {
+    if (window.LeaseAccomCloud?.hasSb?.() && window.LeaseAccomCloud.listNotifications) {
+      try {
+        const result = await window.LeaseAccomCloud.listNotifications();
+        if (result?.ok) {
+          backendNotifications = (result.data || []).map((item) => ({
+            ...item,
+            body: item.message || '',
+            read: !!item.read
+          }));
+          backendNotificationSource = 'cloud';
+          renderNotifList(backendNotifications);
+          const badge = document.getElementById('ownerNotifBadge');
+          const unreadCount = backendNotifications.filter((item) => !item.read).length;
+          if (badge) {
+            badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+            badge.hidden = unreadCount === 0;
+          }
+          return;
+        }
+        console.warn('Cloud owner notifications could not be loaded.', result?.error);
+      } catch (error) {
+        console.warn('Cloud owner notifications could not be loaded.', error);
+      }
+    }
     if (!window.LeaseAccomApi || !window.LeaseAccomAuth) return;
     try {
       const token = await window.LeaseAccomAuth.getAccessToken();
       if (!token) return;
       const payload = await window.LeaseAccomApi.request('/notifications');
       backendNotifications = payload.notifications || [];
+      backendNotificationSource = 'api';
       renderNotifList(backendNotifications);
       const badge = document.getElementById('ownerNotifBadge');
       const unreadCount = backendNotifications.filter((item) => !item.read).length;
@@ -207,6 +233,8 @@
     seedNotifsFromData();
     renderNotifList();
     loadBackendNotifications();
+    window.setInterval(loadBackendNotifications, 60000);
+    window.addEventListener('focus', loadBackendNotifications);
     updateMessageBadge();
     window.addEventListener('storage', updateMessageBadge);
     const badge = document.getElementById('ownerNotifBadge');
@@ -233,7 +261,21 @@
       notifButton?.focus({ preventScroll: true });
     });
     document.getElementById('ownerNotifReadAll')?.addEventListener('click', async () => {
-      if (backendNotifications && window.LeaseAccomApi) {
+      if (backendNotificationSource === 'cloud' && window.LeaseAccomCloud?.markNotificationRead) {
+        try {
+          const results = await Promise.all(backendNotifications
+            .filter((item) => !item.read)
+            .map((item) => window.LeaseAccomCloud.markNotificationRead(item.id)));
+          if (results.every((result) => result?.ok)) {
+            await loadBackendNotifications();
+            return;
+          }
+          console.warn('One or more cloud notifications could not be marked read.');
+        } catch (error) {
+          console.warn('Cloud notifications could not be marked read.', error);
+        }
+      }
+      if (backendNotificationSource === 'api' && backendNotifications && window.LeaseAccomApi) {
         try {
           await Promise.all(backendNotifications
             .filter((item) => !item.read)
@@ -296,6 +338,7 @@
   window.LeaseAccomOwnerShell = {
     loadNotifs,
     saveNotifs,
+    refreshNotifications: loadBackendNotifications,
     pushNotif(title, body, type = 'info') {
       const items = loadNotifs();
       items.unshift({ id: String(Date.now()), type, title, body, read: false, at: Date.now() });

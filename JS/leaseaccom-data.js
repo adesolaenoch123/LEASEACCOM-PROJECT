@@ -72,6 +72,8 @@
   function getPublicListingStatus(row) {
     const verification = String(row.verification_status || row.verificationStatus || "").toLowerCase();
     const listing = String(row.listing_status || row.listingStatus || "").toLowerCase();
+    const availability = String(row.availability_status || row.availabilityStatus || "available").toLowerCase();
+    if (availability !== "available") return null;
     if (verification === "rejected" || listing === "rejected") return null;
     if (verification === "approved" || ["approved", "live", "active"].indexOf(listing) !== -1) return "approved";
     return null;
@@ -98,6 +100,10 @@
       serviceCharge: row.service_charge,
       cautionFee: row.caution_fee,
       agencyFee: row.agency_fee,
+      legalFee: row.legal_fee,
+      otherFees: row.other_fees,
+      purpose: row.purpose,
+      availabilityStatus: row.availability_status || "available",
       description: row.description || "",
       bedrooms: row.bedrooms,
       bathrooms: row.bathrooms,
@@ -198,6 +204,9 @@
       image: cover,
       service_charge: payload.serviceCharge != null ? Number(payload.serviceCharge) : null,
       caution_fee: payload.cautionFee != null ? Number(payload.cautionFee) : null,
+      agency_fee: payload.agencyFee != null ? Number(payload.agencyFee) : 0,
+      legal_fee: payload.legalFee != null ? Number(payload.legalFee) : 0,
+      other_fees: payload.otherFees != null ? Number(payload.otherFees) : 0,
       listing_status: "pending",
       verification_status: "pending",
       updated_at: new Date().toISOString()

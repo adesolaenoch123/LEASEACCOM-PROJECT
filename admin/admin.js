@@ -868,8 +868,8 @@
       if (ownerId && verification === "approved") {
         await notifyOwner(
           ownerId,
-          "Listing approved",
-          '"' + title + '" is now live on LeaseAccom.',
+          "Your property is now live",
+          '"' + title + '" is approved and visible to tenants on LeaseAccom.',
           "success",
           "property-details.html?id=" + encodeURIComponent(id)
         );

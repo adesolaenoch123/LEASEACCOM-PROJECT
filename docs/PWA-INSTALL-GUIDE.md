@@ -26,11 +26,11 @@ When you change and deploy your website:
 - Pull to refresh or just navigate
 - The new version loads from the server
 
-Static files (CSS/JS) are cached but will update when the browser detects a change or you clear the app cache once.
+Static files listed in the service-worker precache are refreshed when a new cache version is deployed. The worker activates the new cache and removes the previous cache; reload or reopen the installed app after deployment.
 
 ## Tips
 - Make sure `manifest.json` and `sw.js` are in the **root** of your live site (same folder as `index.html`).
-- Icons currently point to your existing SVG logos. For a sharper home-screen icon later you can add a 192×192 and 512×512 PNG.
+- The manifest uses the provided 192×192 and 512×512 PNG app icons.
 - After deploying, visit the site once in the browser so the service worker installs, then add to home screen.
 
 That’s it — you can install it today and future website updates will appear in the app.

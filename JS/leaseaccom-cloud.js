@@ -52,7 +52,9 @@
       data: (data || []).filter(function (row) {
         var verification = String(row.verification_status || "").toLowerCase();
         var listing = String(row.listing_status || "").toLowerCase();
+        var availability = String(row.availability_status || "available").toLowerCase();
         return verification !== "rejected" && listing !== "rejected" &&
+          availability === "available" &&
           (verification === "approved" || ["approved", "live", "active"].indexOf(listing) !== -1);
       })
     };
@@ -102,6 +104,11 @@
       location: row.location || "",
       price: Number(row.price) || 0,
       period: row.period || "year",
+      service_charge: row.serviceCharge,
+      caution_fee: row.cautionFee,
+      agency_fee: row.agencyFee,
+      legal_fee: row.legalFee,
+      other_fees: row.otherFees,
       bedrooms: row.bedrooms != null ? Number(row.bedrooms) : null,
       bathrooms: row.bathrooms != null ? Number(row.bathrooms) : null,
       size: row.size || null,
@@ -113,6 +120,11 @@
       image: cover,
       listing_status: "pending",
       verification_status: "pending",
+      service_charge: row.serviceCharge != null ? Number(row.serviceCharge) : 0,
+      caution_fee: row.cautionFee != null ? Number(row.cautionFee) : 0,
+      agency_fee: row.agencyFee != null ? Number(row.agencyFee) : 0,
+      legal_fee: row.legalFee != null ? Number(row.legalFee) : 0,
+      other_fees: row.otherFees != null ? Number(row.otherFees) : 0,
       views_count: 0
     };
     var res = await sb().from("properties").insert(payload).select().maybeSingle();
@@ -213,13 +225,11 @@
     if (!hasSb()) return { ok: false, offline: true };
     const userId = await uid();
     if (!userId) return { ok: false, error: "Not signed in" };
-    const { data, error } = await sb()
-      .from("viewings")
-      .update({ status: status, updated_at: new Date().toISOString() })
-      .eq("id", id)
-      .eq("owner_id", userId)
-      .select()
-      .maybeSingle();
+    const { data, error } = await sb().rpc("update_owner_status_and_notify", {
+      p_entity: "viewing",
+      p_record_id: id,
+      p_status: status
+    });
     if (error) return { ok: false, error: error.message };
     if (!data) return { ok: false, error: "Viewing request was not found or cannot be changed." };
     return { ok: true, data: data };
@@ -264,13 +274,11 @@
     if (!hasSb()) return { ok: false, offline: true };
     const userId = await uid();
     if (!userId) return { ok: false, error: "Not signed in" };
-    const { data, error } = await sb()
-      .from("applications")
-      .update({ status: status, updated_at: new Date().toISOString() })
-      .eq("id", id)
-      .eq("owner_id", userId)
-      .select()
-      .maybeSingle();
+    const { data, error } = await sb().rpc("update_owner_status_and_notify", {
+      p_entity: "application",
+      p_record_id: id,
+      p_status: status
+    });
     if (error) return { ok: false, error: error.message };
     if (!data) return { ok: false, error: "Application was not found or cannot be changed." };
     return { ok: true, data: data };
@@ -754,6 +762,7 @@
   global.LeaseAccomCloud = {
     hasSb: hasSb,
     uid: uid,
+    notify: notify,
     listLiveProperties: listLiveProperties,
     listOwnerProperties: listOwnerProperties,
     createProperty: createProperty,

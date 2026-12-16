@@ -9,6 +9,8 @@
     const safe = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
     const money = v => `₦${new Intl.NumberFormat("en-NG").format(Number(v)||0)}`;
     const getList = () => Array.isArray(window.properties) ? window.properties.filter(p => {
+        const availability = String(p.availabilityStatus || p.availability_status || "available").toLowerCase();
+        if (availability !== "available") return false;
         if (typeof isPropertyRejected === "function" && isPropertyRejected(p)) return false;
         return cfg.match(p);
     }) : [];

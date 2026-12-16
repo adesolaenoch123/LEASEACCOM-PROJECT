@@ -1268,6 +1268,12 @@ document.addEventListener("DOMContentLoaded", async () => {
                 document.body.classList.add(
                     "modal-open"
                 );
+                window.LeaseAccomGuidance?.showOnce(
+                    "tenant",
+                    "request-viewing",
+                    "Requesting a viewing",
+                    "Choose a preferred date and up to three time slots. The owner will review your request, and you’ll see their response in your viewing requests."
+                );
 
             }
         );
@@ -1523,15 +1529,11 @@ document.addEventListener("DOMContentLoaded", async () => {
                    SUCCESS MESSAGE
                    ===================================== */
 
-                alert(
-                    `Viewing request submitted!
-
-Property: ${property.title}
-Date: ${viewingDate}
-Time: ${viewingTime}
-
-LeaseAccom will process your request.`
-                );
+                if (typeof window.leaseaccomToast === "function") {
+                    window.leaseaccomToast("Viewing request sent. You’ll be notified when the owner responds.");
+                } else if (typeof window.showToast === "function") {
+                    window.showToast("Viewing request sent. You’ll be notified when the owner responds.");
+                }
 
 
                 viewingForm.reset();
@@ -1586,6 +1588,12 @@ LeaseAccom will process your request.`
 
                 document.body.classList.add(
                     "modal-open"
+                );
+                window.LeaseAccomGuidance?.showOnce(
+                    "tenant",
+                    "rental-application",
+                    "Applying for a property",
+                    "Complete the required contact and move-in details, then submit once. The owner’s decision will appear in your notifications."
                 );
 
             }

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payment status — LeaseAccom</title>
+  <link rel="stylesheet" href="CSS/style.css">
+  <link rel="stylesheet" href="https://cdn.boxicons.com/3.0.8/fonts/basic/boxicons.min.css">
+  <style>
+    .payment-result { width: min(560px, calc(100% - 32px)); margin: 10vh auto; padding: 32px; border: 1px solid #e3ebe5; border-radius: 20px; background: #fff; box-shadow: 0 16px 48px rgba(16, 36, 25, .08); text-align: center; }
+    .payment-result__icon { display: grid; width: 58px; height: 58px; margin: 0 auto 18px; place-items: center; border-radius: 50%; background: #e9f7ef; color: #0d7547; font-size: 30px; font-weight: 800; }
+    .payment-result__icon[data-status="refund_pending"], .payment-result__icon[data-status="error"] { background: #fff7df; color: #946200; }
+    .payment-result p { line-height: 1.65; }
+    .payment-result__actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+    @media (max-width: 600px) { .payment-result { padding: 24px 18px; } }
+  </style>
+</head>
+<body>
+  <main class="payment-result">
+    <div id="paymentResultIcon" class="payment-result__icon" aria-hidden="true">…</div>
+    <h1 id="paymentResultTitle">Checking your payment</h1>
+    <p id="paymentResultMessage" role="status" aria-live="polite">We’re securely verifying your transaction with Paystack.</p>
+    <div class="payment-result__actions">
+      <button id="paymentVerifyAgain" class="secondary-btn" type="button" hidden>Check again</button>
+      <a class="primary-btn" href="tenant-dashboard.html">Tenant dashboard</a>
+      <a class="secondary-btn" href="properties.html">Browse properties</a>
+    </div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="JS/supabase-client.js"></script>
+  <script src="JS/auth-gate.js" data-gate="tenant"></script>
+  <script src="JS/config.js"></script>
+  <script src="JS/api-client.js"></script>
+  <script src="JS/payment-result.js"></script>
+</body>
+</html>

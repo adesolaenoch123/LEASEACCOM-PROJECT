@@ -1,8 +1,12 @@
 import asyncio
+import json
 import logging
+import secrets
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Any, Dict, Optional
 
-from fastapi import FastAPI, Header, HTTPException, Query
+from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -15,7 +19,13 @@ from services.application_service import ApplicationService
 from services.auth_service import AuthService
 from services.message_service import MessageService
 from services.notification_service import NotificationService
+from services.paystack_service import PaystackService
 from services.property_service import PropertyService
+from services.property_payment_service import (
+    ActivePropertyCheckoutError,
+    PropertyPaymentConflictError,
+    PropertyPaymentService,
+)
 from services.viewing_service import ViewingService
 
 app = FastAPI(
@@ -42,6 +52,8 @@ viewing_service = ViewingService()
 agreement_service = AgreementService()
 notification_service = NotificationService()
 message_service = MessageService()
+paystack_service = PaystackService()
+property_payment_service = PropertyPaymentService()
 logger = logging.getLogger(__name__)
 
 
@@ -133,12 +145,55 @@ class NotificationCreateRequest(BaseModel):
     read: bool = False
 
 
+class PropertyPaymentInitializeRequest(BaseModel):
+    property_id: str = Field(..., min_length=1, max_length=100)
+
+
+class PropertyPaymentVerifyRequest(BaseModel):
+    reference: str = Field(..., min_length=12, max_length=100)
+
+
 class ConversationCreateRequest(BaseModel):
     property_id: str = Field(..., min_length=1)
 
 
 class MessageCreateRequest(BaseModel):
     body: str = Field(..., min_length=1, max_length=4000)
+
+
+def _property_payment_total(property_data: Dict[str, Any]) -> tuple[str, int]:
+    raw_purpose = str(property_data.get("purpose") or "").strip().lower()
+    if raw_purpose in {"rent", "rental"}:
+        purpose = "rent"
+    elif raw_purpose in {"sale", "buy", "purchase", "for sale"}:
+        purpose = "sale"
+    else:
+        raise HTTPException(status_code=409, detail="Only rental and sale listings can be paid online.")
+
+    fields = (
+        ("price",),
+        ("service_charge", "serviceCharge"),
+        ("caution_fee", "cautionFee"),
+        ("agency_fee", "agencyFee"),
+        ("legal_fee", "legalFee"),
+        ("other_fees", "otherFees"),
+    )
+    total = Decimal("0")
+    try:
+        for aliases in fields:
+            value = next((property_data.get(key) for key in aliases if property_data.get(key) is not None), 0)
+            amount = Decimal(str(value))
+            if not amount.is_finite() or amount < 0:
+                raise InvalidOperation
+            total += amount
+        total = total.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    except (InvalidOperation, ValueError, TypeError) as exc:
+        raise HTTPException(status_code=409, detail="This property has invalid pricing or fee details.") from exc
+
+    amount_kobo = int(total * 100)
+    if amount_kobo <= 0 or amount_kobo > 9_000_000_000_000_000:
+        raise HTTPException(status_code=409, detail="This property has an invalid payment total.")
+    return purpose, amount_kobo
 
 
 @app.get("/")
@@ -246,6 +301,54 @@ async def update_property(
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Exception as exc:  # pragma: no cover
         raise HTTPException(status_code=500, detail="Unable to update property.") from exc
+
+
+@app.post("/properties/{property_id}/relist")
+async def relist_property(
+    property_id: str,
+    authorization: Optional[str] = Header(default=None, alias="Authorization"),
+) -> dict:
+    user = await auth_service.get_session_user(authorization)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    if user.get("role") != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required.")
+
+    try:
+        property_data = await property_service.get_property(property_id)
+        if not property_data:
+            raise HTTPException(status_code=404, detail="Property not found.")
+        if str(property_data.get("owner_id") or "") != str(user["id"]):
+            raise HTTPException(status_code=403, detail="You can only relist your own property.")
+        if str(property_data.get("availability_status") or "") not in {"rented", "sold"}:
+            raise HTTPException(status_code=409, detail="Only a paid property can be relisted.")
+
+        updated = await property_service.update_property(
+            property_id,
+            {
+                "availability_status": "available",
+                "verification_status": "pending",
+                "listing_status": "pending",
+            },
+            user["id"],
+            "owner",
+        )
+        await _notify_user(
+            str(user["id"]),
+            "Relisting sent for review",
+            "Your property is pending review and will become public after approval.",
+            "owner-dashboard.html",
+        )
+        return {"property": updated, "message": "Property relisting submitted for review."}
+    except HTTPException:
+        raise
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except Exception as exc:  # pragma: no cover
+        logger.exception("Unable to relist property.")
+        raise HTTPException(status_code=500, detail="Unable to relist property.") from exc
 
 
 @app.patch("/admin/properties/{property_id}/verification")
@@ -616,6 +719,245 @@ async def sign_agreement(
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Exception as exc:  # pragma: no cover
         raise HTTPException(status_code=500, detail="Unable to sign agreement.") from exc
+
+
+async def _finish_property_payment(reference: str, tenant_id: Optional[str] = None) -> dict:
+    payment = property_payment_service.get_payment(reference, tenant_id)
+    if not payment:
+        raise HTTPException(status_code=404, detail="Payment reference not found.")
+
+    try:
+        transaction = await paystack_service.verify_transaction(reference)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    provider_status = str(transaction.get("status") or "").lower()
+    if provider_status != "success":
+        if provider_status in {"failed", "abandoned", "reversed"}:
+            property_payment_service.mark_failed(reference)
+        return {
+            "status": provider_status or "pending",
+            "message": "Paystack has not confirmed this payment yet.",
+            "reference": reference,
+        }
+
+    try:
+        transaction_id = int(transaction["id"])
+        amount_kobo = int(transaction["amount"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail="Paystack verification data is incomplete.") from exc
+
+    result = property_payment_service.fulfill(
+        reference,
+        amount_kobo,
+        str(transaction.get("currency") or ""),
+        transaction_id,
+    )
+    if result.get("refund_required"):
+        refund_completed = False
+        try:
+            if property_payment_service.claim_refund(reference):
+                refund_result = await paystack_service.refund_transaction(transaction_id, amount_kobo)
+                refund_status = str(refund_result.get("status") or "").lower()
+                refund_completed = refund_status in {"processed", "success", "completed"}
+                if refund_completed:
+                    property_payment_service.update_refund_result(reference, "refunded")
+                elif refund_status in {"failed", "rejected"}:
+                    property_payment_service.update_refund_result(reference, "failed")
+        except Exception:
+            logger.exception("A verified property payment needs a refund but Paystack could not process it.")
+            try:
+                property_payment_service.update_refund_result(reference, "failed")
+            except Exception:
+                logger.exception("Unable to release the property payment refund claim for retry.")
+
+        message = (
+            "The payment could not be applied and has been refunded."
+            if refund_completed
+            else "The payment could not be applied. A refund is being processed; contact support if it does not arrive."
+        )
+        try:
+            await notification_service.create_notification({
+                "user_id": result["tenant_id"],
+                "title": "Payment refund update",
+                "message": message,
+                "type": "warning",
+                "link": "tenant-payments.html",
+                "read": False,
+            })
+        except Exception:
+            logger.exception("Unable to notify a tenant about a property payment refund.")
+        return {
+            "status": "refunded" if refund_completed else "refund_pending",
+            "message": message,
+            "reference": reference,
+        }
+
+    return {
+        "status": "paid",
+        "message": "Payment verified. The property is no longer available to other tenants.",
+        "reference": reference,
+        "property_id": result.get("property_id"),
+        "property_title": result.get("property_title"),
+        "availability_status": result.get("availability_status"),
+    }
+
+
+@app.post("/property-payments/initialize")
+async def initialize_property_payment(
+    payload: PropertyPaymentInitializeRequest,
+    authorization: Optional[str] = Header(default=None, alias="Authorization"),
+) -> dict:
+    user = await auth_service.get_session_user(authorization)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    if user.get("role") != "tenant":
+        raise HTTPException(status_code=403, detail="Tenant access required.")
+    if not user.get("email"):
+        raise HTTPException(status_code=409, detail="A verified account email is required for Paystack checkout.")
+    if not paystack_service.configured:
+        raise HTTPException(status_code=503, detail="Property payments are not configured yet.")
+
+    try:
+        property_data = await property_service.get_property(payload.property_id)
+    except Exception as exc:
+        logger.exception("Unable to load property for payment initialization.")
+        raise HTTPException(status_code=503, detail="Unable to load this property for payment.") from exc
+    if not property_data:
+        raise HTTPException(status_code=404, detail="Property not found.")
+    if str(property_data.get("verification_status") or "").lower() != "approved":
+        raise HTTPException(status_code=409, detail="This property is not approved for payment.")
+    if str(property_data.get("availability_status") or "available").lower() != "available":
+        raise HTTPException(status_code=409, detail="This property is no longer available.")
+    owner_id = str(property_data.get("owner_id") or "")
+    if not owner_id:
+        raise HTTPException(status_code=409, detail="The property owner is not configured.")
+    if owner_id == str(user["id"]):
+        raise HTTPException(status_code=403, detail="You cannot pay for your own property.")
+
+    purpose, amount_kobo = _property_payment_total(property_data)
+    reference = "LA-PROP-" + secrets.token_hex(16)
+    expires_at = datetime.now(timezone.utc) + timedelta(minutes=20)
+
+    try:
+        intent = property_payment_service.create_intent(
+            str(user["id"]),
+            str(property_data["id"]),
+            reference,
+            amount_kobo,
+            purpose,
+            expires_at,
+        )
+    except ActivePropertyCheckoutError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except PropertyPaymentConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        logger.exception("Unable to create a property payment intent.")
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    try:
+        checkout = await paystack_service.initialize_transaction(
+            str(user["email"]),
+            amount_kobo,
+            reference,
+            {
+                "payment_id": str(intent.get("id") or ""),
+                "property_id": str(property_data["id"]),
+                "tenant_id": str(user["id"]),
+                "purpose": purpose,
+            },
+        )
+        property_payment_service.set_authorization_url(reference, str(checkout["authorization_url"]))
+    except Exception as exc:
+        try:
+            property_payment_service.mark_initialization_failed(reference)
+        except Exception:
+            logger.exception("Unable to mark the failed property checkout initialization.")
+        logger.exception("Unable to initialize Paystack property checkout.")
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to prepare Paystack checkout. Please try again.",
+        ) from exc
+
+    return {
+        "reference": reference,
+        "authorization_url": checkout["authorization_url"],
+        "amount_kobo": amount_kobo,
+        "amount_naira": amount_kobo / 100,
+        "currency": "NGN",
+        "purpose": purpose,
+        "expires_at": expires_at.isoformat(),
+    }
+
+
+@app.post("/property-payments/verify")
+async def verify_property_payment(
+    payload: PropertyPaymentVerifyRequest,
+    authorization: Optional[str] = Header(default=None, alias="Authorization"),
+) -> dict:
+    user = await auth_service.get_session_user(authorization)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    if user.get("role") != "tenant":
+        raise HTTPException(status_code=403, detail="Tenant access required.")
+    return await _finish_property_payment(payload.reference, str(user["id"]))
+
+
+@app.post("/webhooks/paystack")
+async def paystack_webhook(
+    request: Request,
+    signature: Optional[str] = Header(default=None, alias="x-paystack-signature"),
+) -> dict:
+    body = await request.body()
+    if not paystack_service.verify_webhook_signature(body, signature or ""):
+        raise HTTPException(status_code=401, detail="Invalid Paystack webhook signature.")
+    try:
+        event = json.loads(body)
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="Invalid webhook payload.") from exc
+
+    if not isinstance(event, dict):
+        return {"received": True}
+    data = event.get("data")
+    if not isinstance(data, dict):
+        return {"received": True}
+    if event.get("event") in {"refund.processed", "refund.failed"}:
+        transaction = data.get("transaction")
+        transaction_id = transaction.get("id") if isinstance(transaction, dict) else transaction
+        if transaction_id is None:
+            transaction_id = data.get("transaction_id")
+        payment = None
+        try:
+            if transaction_id is not None:
+                payment = property_payment_service.get_payment_by_transaction_id(int(transaction_id))
+            if not payment and data.get("transaction_reference"):
+                payment = property_payment_service.get_payment(str(data["transaction_reference"]))
+        except (TypeError, ValueError):
+            payment = None
+        if payment:
+            outcome = "refunded" if event["event"] == "refund.processed" else "failed"
+            property_payment_service.update_refund_result(payment["reference"], outcome)
+            await _notify_user(
+                str(payment["tenant_id"]),
+                "Payment refund completed" if outcome == "refunded" else "Refund needs attention",
+                "Your property payment refund has been completed."
+                if outcome == "refunded"
+                else "Paystack could not complete the refund automatically. Support has been notified.",
+                "tenant-payments.html",
+            )
+        return {"received": True}
+
+    if event.get("event") != "charge.success":
+        return {"received": True}
+    reference = str(data.get("reference") or "")
+    if not reference:
+        raise HTTPException(status_code=400, detail="Webhook payment reference is missing.")
+    if not property_payment_service.get_payment(reference):
+        return {"received": True}
+
+    await _finish_property_payment(reference)
+    return {"received": True}
 
 
 @app.get("/notifications")

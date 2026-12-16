@@ -24,6 +24,7 @@ class PropertyService:
 
         query = self.client.table("properties").select("*")
         query = query.eq("verification_status", "approved")
+        query = query.eq("availability_status", "available")
 
         if filters.get("city"):
             query = query.ilike("city", f"%{str(filters['city']).strip()}%")

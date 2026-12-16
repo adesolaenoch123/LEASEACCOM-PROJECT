@@ -10,7 +10,26 @@
       .replace(/'/g, "&#39;");
   }
 
-  document.addEventListener("DOMContentLoaded", async function () {
+  function getListingStatus(listing) {
+    var verification = String(listing.verificationStatus || "").toLowerCase();
+    var status = String(listing.listingStatus || "").toLowerCase();
+    var availability = String(listing.availabilityStatus || listing.availability_status || "").toLowerCase();
+    if (availability === "rented" || availability === "sold") return availability;
+    if (verification === "rejected" || status === "rejected") return "rejected";
+    if (verification === "approved" || ["approved", "live", "active"].indexOf(status) !== -1) return "live";
+    return "pending";
+  }
+
+  function notifyListingLive(listing) {
+    var message = (listing.title || "Your property") + " has been approved and is now visible to tenants.";
+    if (typeof window.leaseaccomToast === "function") window.leaseaccomToast(message, "success");
+    window.LeaseAccomOwnerShell?.refreshNotifications?.();
+  }
+
+  var isLoading = false;
+
+  async function loadOwnerProperties() {
+    if (isLoading) return;
     var container = document.getElementById("ownerProperties");
     var count = document.getElementById("ownerListingCount");
     var empty = document.getElementById("emptyOwnerProperties");
@@ -25,9 +44,32 @@
     }
     if (!user || !user.id) return;
 
+    isLoading = true;
     try {
       var listings = await window.LeaseAccomData.fetchOwnerProperties(user.id);
       if (!Array.isArray(listings)) return;
+
+      var statusStorageKey = "leaseaccom_owner_property_status_v1_" + String(user.id);
+      var previousStatuses = {};
+      try {
+        previousStatuses = JSON.parse(localStorage.getItem(statusStorageKey) || "{}") || {};
+      } catch (error) {
+        console.warn("Saved property statuses could not be read.", error);
+      }
+      var currentStatuses = {};
+      listings.forEach(function (listing) {
+        var id = String(listing.id);
+        var status = getListingStatus(listing);
+        currentStatuses[id] = status;
+        if (previousStatuses[id] === "pending" && status === "live") {
+          notifyListingLive(listing);
+        }
+      });
+      try {
+        localStorage.setItem(statusStorageKey, JSON.stringify(currentStatuses));
+      } catch (error) {
+        console.warn("Property status changes could not be saved for notifications.", error);
+      }
 
       if (Array.isArray(window.properties)) {
         listings.forEach(function (listing) {
@@ -45,14 +87,20 @@
       if (count) count.textContent = String(listings.length);
       if (empty) empty.style.display = listings.length ? "none" : "block";
       container.innerHTML = listings.map(function (listing) {
-        var status = String(listing.verificationStatus || "pending").toLowerCase();
+        var status = getListingStatus(listing);
         var ownerVerified = String(user.ownerVerificationStatus || user.verificationStatus || "").toLowerCase() === "verified";
-        var statusClass = status === "approved" && ownerVerified
+        var statusClass = status === "live" && ownerVerified
           ? "status-live"
+          : status === "rented" || status === "sold"
+            ? "status-unavailable"
           : status === "rejected"
             ? "status-rejected"
             : "status-pending";
-        var statusText = status === "approved" && ownerVerified
+        var statusText = status === "rented"
+         ? "Rented"
+         : status === "sold"
+           ? "Sold"
+         : status === "live" && ownerVerified
           ? "Live"
           : status === "rejected"
             ? "Rejected"
@@ -67,7 +115,11 @@
           '<h3>' + escapeHtml(listing.title || "Property") + '</h3>' +
           '<p><i class="bx bx-map" aria-hidden="true"></i> ' + escapeHtml(listing.location || listing.city || "Nigeria") + '</p>' +
           '<div class="owner-property-price">₦' + new Intl.NumberFormat("en-NG").format(Number(listing.price) || 0) + ' / ' + escapeHtml(listing.period || "year") + '</div>' +
-          '<div class="owner-property-actions"><button type="button" class="owner-small-btn" data-owner-property-id="' + escapeHtml(listing.id) + '">View</button></div>' +
+          '<div class="owner-property-actions"><button type="button" class="owner-small-btn" data-owner-property-id="' + escapeHtml(listing.id) + '">View</button>' +
+          (status === "rented" || status === "sold"
+            ? '<button type="button" class="owner-small-btn" data-owner-relist-id="' + escapeHtml(listing.id) + '">Relist</button>'
+            : '') +
+          '</div>' +
           '</div>' +
           '<div class="owner-property-status"><span class="status-badge ' + statusClass + '">' + escapeHtml(statusText) + '</span></div>' +
           '</div>';
@@ -80,8 +132,40 @@
           }
         });
       });
+      container.querySelectorAll("[data-owner-relist-id]").forEach(function (button) {
+        button.addEventListener("click", async function () {
+          if (!window.LeaseAccomApi || typeof window.LeaseAccomApi.request !== "function") {
+            if (typeof window.leaseaccomToast === "function") window.leaseaccomToast("Relisting is not available right now.", "error");
+            return;
+          }
+          button.disabled = true;
+          try {
+            await window.LeaseAccomApi.request(
+              "/properties/" + encodeURIComponent(button.dataset.ownerRelistId) + "/relist",
+              { method: "POST" }
+            );
+            if (typeof window.leaseaccomToast === "function") {
+              window.leaseaccomToast("Relisting submitted. It will appear publicly again after review.", "success");
+            }
+            await loadOwnerProperties();
+          } catch (error) {
+            button.disabled = false;
+            if (typeof window.leaseaccomToast === "function") {
+              window.leaseaccomToast(error.message || "Could not relist this property.", "error");
+            }
+          }
+        });
+      });
     } catch (error) {
       console.warn("Owner properties could not be loaded from Supabase.", error);
+    } finally {
+      isLoading = false;
     }
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    loadOwnerProperties();
+    window.setInterval(loadOwnerProperties, 60000);
+    window.addEventListener("focus", loadOwnerProperties);
   });
 })();

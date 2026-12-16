@@ -18,6 +18,73 @@ document.addEventListener("DOMContentLoaded", async () => {
         formStatus.textContent = message;
         formStatus.className = `form-status is-visible is-${type}`;
     }
+    let isSubmitting = false;
+    const submitButton = form.querySelector('.form-submit button[type="submit"]');
+    const originalSubmitMarkup = submitButton?.innerHTML;
+    function setSubmitting(submitting) {
+        isSubmitting = submitting;
+        const wizardNextButton = document.getElementById("wizardNext");
+        if (submitButton) {
+            submitButton.disabled = submitting;
+            submitButton.setAttribute("aria-busy", String(submitting));
+            submitButton.innerHTML = submitting
+                ? '<span class="leaseaccom-submit-spinner" aria-hidden="true"></span>Submitting…'
+                : originalSubmitMarkup;
+        }
+        if (wizardNextButton) wizardNextButton.disabled = submitting;
+    }
+    function showSubmissionConfirmation(title) {
+        let dialog = document.getElementById("propertySubmissionDialog");
+        if (!dialog) {
+            dialog = document.createElement("dialog");
+            dialog.id = "propertySubmissionDialog";
+            dialog.className = "leaseaccom-submission-dialog";
+            dialog.setAttribute("aria-labelledby", "propertySubmissionTitle");
+            dialog.innerHTML = `
+                <div class="leaseaccom-submission-dialog__icon" aria-hidden="true"><i class="bx bx-check"></i></div>
+                <h2 id="propertySubmissionTitle">Property submitted</h2>
+                <p class="leaseaccom-submission-dialog__property"></p>
+                <p>Your listing is now pending review. Reviews usually take under 1 hour, and we’ll notify you as soon as it’s approved and live.</p>
+                <div class="leaseaccom-submission-dialog__actions">
+                    <button type="button" class="leaseaccom-secondary-btn" data-close-submission>Cancel</button>
+                    <button type="button" class="primary-btn" data-dashboard-submission>View dashboard</button>
+                </div>`;
+            document.body.appendChild(dialog);
+            dialog.querySelector("[data-close-submission]").addEventListener("click", () => {
+                if (typeof dialog.close === "function") dialog.close();
+                else dialog.removeAttribute("open");
+            });
+            dialog.querySelector("[data-dashboard-submission]").addEventListener("click", () => {
+                window.location.href = "owner-dashboard.html";
+            });
+        }
+        dialog.querySelector(".leaseaccom-submission-dialog__property").textContent = title;
+        if (typeof dialog.showModal === "function") dialog.showModal();
+        else dialog.setAttribute("open", "");
+    }
+    async function notifyOwner(title, message) {
+        const ownerShell = window.LeaseAccomOwnerShell;
+        if (!window.LeaseAccomCloud?.hasSb?.() || !currentUser.id) {
+            ownerShell?.pushNotif(title, message, "success");
+            return;
+        }
+        try {
+            const result = await window.LeaseAccomCloud.notify(
+                String(currentUser.id),
+                title,
+                message,
+                "success",
+                "owner-dashboard.html"
+            );
+            if (!result?.ok) {
+                console.warn("Property submission notification could not be saved.", result?.error);
+                ownerShell?.pushNotif(title, message, "success");
+            }
+        } catch (error) {
+            console.warn("Property submission notification could not be saved.", error);
+            ownerShell?.pushNotif(title, message, "success");
+        }
+    }
     function readCurrentUser() {
         try { return JSON.parse(
             localStorage.getItem("leasehubCurrentUser") ||
@@ -285,6 +352,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
+        if (isSubmitting) return;
+        setSubmitting(true);
+        let submissionComplete = false;
+        try {
         const submitClient = window.leaseaccomSupabase || window.leasehubSupabase;
         if (submitClient && submitClient.auth && typeof submitClient.auth.getUser === "function") {
             if (!window.LeaseAccomData || typeof window.LeaseAccomData.syncLegacySession !== "function") {
@@ -417,7 +488,24 @@ document.addEventListener("DOMContentLoaded", async () => {
             showFormStatus("Listing was not saved: " + (err && err.message ? err.message : "cloud error"), "error");
             return;
         }
-        window.setTimeout(() => { window.location.href = "owner-dashboard.html"; }, 1200);
+        submissionComplete = true;
+        form.querySelectorAll("button, input, select, textarea").forEach(control => {
+            control.disabled = true;
+        });
+        const notice = "Your property is pending review. We’ll notify you as soon as it’s approved and live.";
+        await notifyOwner("Property submitted for review", notice);
+        showSubmissionConfirmation(title);
+        } catch (error) {
+            console.error("Property submission could not be completed.", error);
+            showFormStatus(
+                submissionComplete
+                    ? "Your listing was saved, but confirmation failed. Check your dashboard before trying again."
+                    : "We could not submit your property. Please try again.",
+                "error"
+            );
+        } finally {
+            if (!submissionComplete) setSubmitting(false);
+        }
     });
 
 
