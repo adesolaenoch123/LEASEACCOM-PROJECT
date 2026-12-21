@@ -479,6 +479,27 @@
     return { ok: true, data: rows };
   }
 
+  async function listOwnerPerformanceEvents(since) {
+    if (!hasSb()) return { ok: false, offline: true, error: "Cloud analytics are unavailable." };
+    if (!since) return { ok: false, error: "A start date is required for performance analytics." };
+    const userId = await uid();
+    if (!userId) return { ok: false, error: "Not signed in." };
+    const start = `${since}T00:00:00.000Z`;
+    const [viewingsResult, applicationsResult] = await Promise.all([
+      sb().from("viewings").select("created_at").eq("owner_id", userId).gte("created_at", start),
+      sb().from("applications").select("created_at").eq("owner_id", userId).gte("created_at", start)
+    ]);
+    if (viewingsResult.error) return { ok: false, error: viewingsResult.error.message };
+    if (applicationsResult.error) return { ok: false, error: applicationsResult.error.message };
+    return {
+      ok: true,
+      data: {
+        viewingRequests: viewingsResult.data || [],
+        applications: applicationsResult.data || []
+      }
+    };
+  }
+
   // ---- Messages ----
   async function getConversationById(conversationId) {
     if (!hasSb()) return { ok: false, offline: true };
@@ -847,6 +868,7 @@
     reviewOwnerVerification: reviewOwnerVerification,
     recordView: recordView,
     listOwnerPropertyViews: listOwnerPropertyViews,
+    listOwnerPerformanceEvents: listOwnerPerformanceEvents,
     getConversationById: getConversationById,
     listConversations: listConversations,
     getOrCreateConversation: getOrCreateConversation,

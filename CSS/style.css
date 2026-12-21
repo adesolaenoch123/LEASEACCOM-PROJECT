@@ -10296,3 +10296,88 @@ body.owner-lounge-body[data-owner-page="appearance"] .owner-phone-preview {
     transition: none;
   }
 }
+
+body.owner-lounge-body[data-owner-page="dashboard"] .owner-line-chart {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  min-height: 206px;
+  margin: 12px 0 4px;
+  overflow: hidden;
+}
+body.owner-lounge-body[data-owner-page="dashboard"] .owner-line-chart.is-empty {
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+body.owner-lounge-body[data-owner-page="dashboard"] .owner-line-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+body.owner-lounge-body[data-owner-page="dashboard"] .owner-chart-gridline {
+  stroke: #e8eee9;
+  stroke-width: 1;
+}
+body.owner-lounge-body[data-owner-page="dashboard"] .owner-chart-axis-label,
+body.owner-lounge-body[data-owner-page="dashboard"] .owner-chart-date-label {
+  fill: #748078;
+  font-family: inherit;
+  font-size: 11px;
+}
+body.owner-lounge-body[data-owner-page="dashboard"] .owner-chart-date-label {
+  font-size: 10px;
+  text-anchor: middle;
+}
+body.owner-lounge-body[data-owner-page="dashboard"] .owner-chart-line {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+body.owner-lounge-body[data-owner-page="dashboard"] .owner-chart-point {
+  stroke: #fff;
+  stroke-width: 2;
+  cursor: crosshair;
+  vector-effect: non-scaling-stroke;
+}
+body.owner-lounge-body[data-owner-page="dashboard"] .owner-chart-point:focus {
+  outline: none;
+  stroke: #17221b;
+  stroke-width: 3;
+}
+body.owner-lounge-body[data-owner-page="dashboard"] .owner-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0 0 12px;
+  color: #536159;
+  font-size: 11px;
+}
+body.owner-lounge-body[data-owner-page="dashboard"] .owner-chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+body.owner-lounge-body[data-owner-page="dashboard"] .owner-chart-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+body.owner-lounge-body[data-owner-page="dashboard"] .owner-legend-views { background: #0d7547; }
+body.owner-lounge-body[data-owner-page="dashboard"] .owner-legend-viewings { background: #e3962e; }
+body.owner-lounge-body[data-owner-page="dashboard"] .owner-legend-applications { background: #6574d8; }
+body.owner-lounge-body[data-owner-page="dashboard"] .owner-activity-panel {
+  grid-column: 1 / -1;
+}
+@media (max-width: 700px) {
+  body.owner-lounge-body[data-owner-page="dashboard"] .owner-activity-panel {
+    grid-column: auto;
+  }
+  body.owner-lounge-body[data-owner-page="dashboard"] .owner-line-chart {
+    min-height: 178px;
+  }
+}

@@ -156,16 +156,32 @@
       <section class="owner-grid-2 owner-analytics-grid">
         <article class="owner-panel">
           <div class="owner-panel-head">
-            <span>PERFORMANCE</span>
-            <span class="owner-points-pill" id="ownerEngagementPts">0 pts</span>
+            <span>PROPERTY VIEWS</span>
+            <span class="owner-points-pill" id="ownerViewsTrendTotal">Last 7 days</span>
           </div>
-          <h3 class="owner-panel-title">Engagement · last 7 days</h3>
-          <div class="owner-chart" id="ownerEngagementChart" aria-live="polite">
+          <h3 class="owner-panel-title">Views over time</h3>
+          <div class="owner-line-chart" id="ownerEngagementChart" aria-live="polite">
             <p class="owner-chart-empty">Loading property views…</p>
           </div>
-          <p class="owner-muted">Daily views across your listings. Total views shows all-time activity.</p>
+          <p class="owner-muted">Daily views across all your listings. Hover or focus a point to see its count.</p>
         </article>
         <article class="owner-panel">
+          <div class="owner-panel-head">
+            <span>PERFORMANCE</span>
+            <span class="owner-points-pill" id="ownerPerformanceSummary">Loading activity…</span>
+          </div>
+          <h3 class="owner-panel-title">Tenant interest · last 7 days</h3>
+          <div class="owner-line-chart" id="ownerPerformanceChart" aria-live="polite">
+            <p class="owner-chart-empty">Loading performance…</p>
+          </div>
+          <div class="owner-chart-legend" aria-label="Performance chart series">
+            <span><i class="owner-legend-views"></i>Views</span>
+            <span><i class="owner-legend-viewings"></i>Viewing requests</span>
+            <span><i class="owner-legend-applications"></i>Applications</span>
+          </div>
+          <p class="owner-muted">Lines compare each activity type with its own weekly peak; focus a point to see the actual count.</p>
+        </article>
+        <article class="owner-panel owner-activity-panel">
           <div class="owner-panel-head"><span>RECENT ACTIVITY</span></div>
           <div id="ownerRecentActivity" class="owner-activity-list" aria-live="polite">Loading recent activity…</div>
         </article>

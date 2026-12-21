@@ -228,11 +228,6 @@
     const label = document.getElementById("ownerStoreProductCount");
     if (chip) chip.textContent = `${count} properties`;
     if (label) label.textContent = `${count} properties`;
-    const pts = document.getElementById("ownerEngagementPts");
-    if (pts) {
-      const n = Number(count) || 0;
-      pts.textContent = `${n * 3 + 3} pts`;
-    }
   }
 
 
@@ -377,13 +372,131 @@
 })();
 
 
+function renderOwnerLineChart(container, days, series, emptyMessage, options) {
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const width = 640;
+  const height = 220;
+  const margin = { top: 14, right: 16, bottom: 36, left: 44 };
+  const plotWidth = width - margin.left - margin.right;
+  const plotHeight = height - margin.top - margin.bottom;
+  const chartOptions = options || {};
+
+  container.replaceChildren();
+  container.classList.remove("is-empty");
+  if (!days.length || !series.length) {
+    container.classList.add("is-empty");
+    const empty = document.createElement("p");
+    empty.className = "owner-chart-empty";
+    empty.textContent = emptyMessage;
+    container.appendChild(empty);
+    return;
+  }
+
+  const plottedValues = series.reduce((values, item) => {
+    return values.concat(item.plotValues || item.values);
+  }, []);
+  const maximum = Math.max(1, ...plottedValues);
+  const tickStep = Math.max(1, Math.ceil(maximum / 4));
+  const axisMaximum = tickStep * 4;
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.setAttribute("role", "group");
+  svg.setAttribute("aria-label", chartOptions.label || "Activity trend");
+  svg.setAttribute("preserveAspectRatio", "none");
+
+  const title = document.createElementNS(SVG_NS, "title");
+  title.textContent = chartOptions.label || "Activity trend";
+  svg.appendChild(title);
+
+  for (let tick = 0; tick <= 4; tick += 1) {
+    const value = axisMaximum - tick * tickStep;
+    const y = margin.top + (plotHeight * tick) / 4;
+    const grid = document.createElementNS(SVG_NS, "line");
+    grid.setAttribute("x1", String(margin.left));
+    grid.setAttribute("x2", String(width - margin.right));
+    grid.setAttribute("y1", String(y));
+    grid.setAttribute("y2", String(y));
+    grid.setAttribute("class", "owner-chart-gridline");
+    svg.appendChild(grid);
+
+    const label = document.createElementNS(SVG_NS, "text");
+    label.setAttribute("x", String(margin.left - 10));
+    label.setAttribute("y", String(y + 4));
+    label.setAttribute("text-anchor", "end");
+    label.setAttribute("class", "owner-chart-axis-label");
+    label.textContent = String(value);
+    svg.appendChild(label);
+  }
+
+  days.forEach((day, index) => {
+    const x = margin.left + (plotWidth * index) / Math.max(1, days.length - 1);
+    const date = new Date(`${day}T12:00:00`);
+    const label = document.createElementNS(SVG_NS, "text");
+    label.setAttribute("x", String(x));
+    label.setAttribute("y", String(height - 9));
+    label.setAttribute("class", "owner-chart-date-label");
+    label.textContent = date.toLocaleDateString(undefined, { weekday: "short" });
+    svg.appendChild(label);
+  });
+
+  series.forEach((item) => {
+    const values = item.plotValues || item.values;
+    const points = values.map((value, index) => ({
+      x: margin.left + (plotWidth * index) / Math.max(1, values.length - 1),
+      y: margin.top + plotHeight - (Math.max(0, value) / axisMaximum) * plotHeight
+    }));
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("class", "owner-chart-line");
+    path.setAttribute("data-series", item.key);
+    path.setAttribute("stroke", item.color);
+    path.setAttribute("d", points.map((point, index) =>
+      `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`
+    ).join(" "));
+    svg.appendChild(path);
+
+    points.forEach((point, index) => {
+      const circle = document.createElementNS(SVG_NS, "circle");
+      const actualValue = item.values[index];
+      const dateLabel = new Date(`${days[index]}T12:00:00`).toLocaleDateString(undefined, {
+        weekday: "long",
+        month: "short",
+        day: "numeric"
+      });
+      const pointLabel = `${dateLabel}: ${actualValue} ${item.unit || "activities"}`;
+      circle.setAttribute("cx", String(point.x));
+      circle.setAttribute("cy", String(point.y));
+      circle.setAttribute("r", "5");
+      circle.setAttribute("fill", item.color);
+      circle.setAttribute("class", "owner-chart-point");
+      circle.setAttribute("data-day", days[index]);
+      circle.setAttribute("data-count", String(actualValue));
+      circle.setAttribute("data-series", item.key);
+      circle.setAttribute("tabindex", "0");
+      circle.setAttribute("role", "graphics-symbol");
+      circle.setAttribute("aria-label", `${item.label}, ${pointLabel}`);
+      const pointTitle = document.createElementNS(SVG_NS, "title");
+      pointTitle.textContent = `${item.label} · ${pointLabel}`;
+      circle.appendChild(pointTitle);
+      svg.appendChild(circle);
+    });
+  });
+
+  container.setAttribute("role", "group");
+  container.setAttribute("aria-label", chartOptions.label || "Activity trend");
+  container.appendChild(svg);
+}
+
 async function renderOwnerViewsChart() {
   const chart = document.getElementById("ownerEngagementChart");
+  const performanceChart = document.getElementById("ownerPerformanceChart");
   const activityList = document.getElementById("ownerRecentActivity");
   const totalElement = document.getElementById("ownerTotalViews");
+  const viewsTrendTotal = document.getElementById("ownerViewsTrendTotal");
+  const performanceSummary = document.getElementById("ownerPerformanceSummary");
   if (!chart) return;
 
   chart.textContent = "Loading property views…";
+  if (performanceChart) performanceChart.textContent = "Loading performance…";
   if (activityList) activityList.textContent = "Loading recent activity…";
 
   let user = null;
@@ -405,7 +518,10 @@ async function renderOwnerViewsChart() {
   const since = cutoff.toISOString().slice(0, 10);
   let properties = [];
   let events = [];
+  let viewingRequests = [];
+  let applications = [];
   let localViews = {};
+  let performanceLoadError = "";
   let isCloud = !!(cloud && typeof cloud.hasSb === "function" && cloud.hasSb());
 
   try {
@@ -414,9 +530,21 @@ async function renderOwnerViewsChart() {
       if (!propertiesResult.ok) throw new Error(propertiesResult.error || "Owner listings could not be loaded.");
       properties = propertiesResult.data || [];
       const propertyIds = properties.map((property) => property.id).filter(Boolean);
-      const viewsResult = await cloud.listOwnerPropertyViews(propertyIds, since);
+      const [viewsResult, performanceResult] = await Promise.all([
+        cloud.listOwnerPropertyViews(propertyIds, since),
+        typeof cloud.listOwnerPerformanceEvents === "function"
+          ? cloud.listOwnerPerformanceEvents(since)
+          : Promise.resolve({ ok: false, error: "Performance analytics are unavailable." })
+      ]);
       if (!viewsResult.ok) throw new Error(viewsResult.error || "Property view activity could not be loaded.");
       events = viewsResult.data || [];
+      if (performanceResult && performanceResult.ok) {
+        viewingRequests = (performanceResult.data && performanceResult.data.viewingRequests) || [];
+        applications = (performanceResult.data && performanceResult.data.applications) || [];
+      } else {
+        performanceLoadError = (performanceResult && performanceResult.error) ||
+          "Performance analytics could not be loaded.";
+      }
     } else {
       const readArray = (key) => {
         try {
@@ -438,6 +566,8 @@ async function renderOwnerViewsChart() {
         if (property && property.id != null) uniqueProperties.set(String(property.id), property);
       });
       properties = Array.from(uniqueProperties.values());
+      viewingRequests = readArray("leaseaccomViewingRequests");
+      applications = readArray("leaseaccomRentalApplications");
       try {
         localViews = JSON.parse(localStorage.getItem("leaseaccomPropertyViews") || "{}") || {};
       } catch (error) {
@@ -454,11 +584,22 @@ async function renderOwnerViewsChart() {
       days.push(date.toISOString().slice(0, 10));
     }
     const dailyTotals = Object.fromEntries(days.map((day) => [day, 0]));
+    const dailyViewings = Object.fromEntries(days.map((day) => [day, 0]));
+    const dailyApplications = Object.fromEntries(days.map((day) => [day, 0]));
+    const countByCreatedDay = (records, totals) => {
+      records.forEach((record) => {
+        const createdAt = record.created_at || record.createdAt || record.submitted_at || record.submittedAt || "";
+        const day = String(createdAt).slice(0, 10);
+        if (Object.prototype.hasOwnProperty.call(totals, day)) totals[day] += 1;
+      });
+    };
     if (isCloud) {
       events.forEach((event) => {
         const day = String(event.viewed_on || event.created_at || "").slice(0, 10);
         if (Object.prototype.hasOwnProperty.call(dailyTotals, day)) dailyTotals[day] += 1;
       });
+      countByCreatedDay(viewingRequests, dailyViewings);
+      countByCreatedDay(applications, dailyApplications);
     } else {
       properties.forEach((property) => {
         const record = localViews[String(property.id)];
@@ -476,6 +617,8 @@ async function renderOwnerViewsChart() {
           viewed_on: record.lastViewedAt ? String(record.lastViewedAt).slice(0, 10) : ""
         };
       }).filter((event) => event.created_at);
+      countByCreatedDay(viewingRequests, dailyViewings);
+      countByCreatedDay(applications, dailyApplications);
     }
 
     const totalViews = properties.reduce((sum, property) => {
@@ -485,35 +628,77 @@ async function renderOwnerViewsChart() {
     }, 0);
     if (totalElement) totalElement.textContent = String(totalViews);
 
-    chart.replaceChildren();
-    chart.setAttribute("aria-label", "Property views during the last 7 days");
-    chart.setAttribute("role", "list");
     if (!properties.length) {
-      chart.classList.add("is-empty");
-      chart.textContent = "Add a listing to start recording property views.";
-    } else {
-      chart.classList.remove("is-empty");
-      const max = Math.max(0, ...days.map((day) => dailyTotals[day]));
-      days.forEach((day) => {
-        const count = dailyTotals[day];
-        const date = new Date(day + "T00:00:00");
-        const label = date.toLocaleDateString(undefined, { weekday: "short" });
-        const column = document.createElement("div");
-        column.className = "owner-chart-bar";
-        column.setAttribute("role", "listitem");
-        column.setAttribute("aria-label", `${label}: ${count} ${count === 1 ? "view" : "views"}`);
-        column.dataset.day = day;
-        const bar = document.createElement("div");
-        bar.className = "bar";
-        bar.style.height = `${max ? Math.max(4, Math.round((count / max) * 112)) : 4}px`;
-        bar.title = `${count} ${count === 1 ? "view" : "views"}`;
-        const dayLabel = document.createElement("span");
-        dayLabel.textContent = label;
-        const countLabel = document.createElement("small");
-        countLabel.textContent = String(count);
-        column.append(bar, dayLabel, countLabel);
-        chart.appendChild(column);
+      if (viewsTrendTotal) viewsTrendTotal.textContent = "0 views";
+      if (performanceSummary) performanceSummary.textContent = "0 requests";
+      renderOwnerLineChart(chart, [], [], "Add a listing to start recording property views.", {
+        label: "Property views during the last 7 days"
       });
+      if (performanceChart) {
+        renderOwnerLineChart(performanceChart, [], [], "Add a listing to start tracking performance.", {
+          label: "Tenant interest during the last 7 days"
+        });
+      }
+    } else {
+      renderOwnerLineChart(chart, days, [{
+        key: "views",
+        label: "Property views",
+        unit: "views",
+        color: "#0d7547",
+        values: days.map((day) => dailyTotals[day])
+      }], "", {
+        label: "Property views during the last 7 days"
+      });
+      if (viewsTrendTotal) {
+        const weeklyViews = days.reduce((sum, day) => sum + dailyTotals[day], 0);
+        viewsTrendTotal.textContent = `${weeklyViews} ${weeklyViews === 1 ? "view" : "views"}`;
+      }
+
+      const viewingTotal = days.reduce((sum, day) => sum + dailyViewings[day], 0);
+      const applicationTotal = days.reduce((sum, day) => sum + dailyApplications[day], 0);
+      const requestTotal = viewingTotal + applicationTotal;
+      if (performanceSummary) {
+        performanceSummary.textContent = performanceLoadError
+          ? "Unavailable"
+          : `${requestTotal} ${requestTotal === 1 ? "request" : "requests"}`;
+      }
+      if (performanceChart && performanceLoadError) {
+        performanceChart.classList.add("is-empty");
+        performanceChart.textContent = `Performance data could not be loaded: ${performanceLoadError}`;
+      } else if (performanceChart) {
+        const viewPeak = Math.max(0, ...days.map((day) => dailyTotals[day]));
+        const viewingPeak = Math.max(0, ...days.map((day) => dailyViewings[day]));
+        const applicationPeak = Math.max(0, ...days.map((day) => dailyApplications[day]));
+        const normalize = (totals, peak) => days.map((day) => peak ? (totals[day] / peak) * 100 : 0);
+        renderOwnerLineChart(performanceChart, days, [
+          {
+            key: "views",
+            label: "Views",
+            unit: "views",
+            color: "#0d7547",
+            values: days.map((day) => dailyTotals[day]),
+            plotValues: normalize(dailyTotals, viewPeak)
+          },
+          {
+            key: "viewings",
+            label: "Viewing requests",
+            unit: "requests",
+            color: "#e3962e",
+            values: days.map((day) => dailyViewings[day]),
+            plotValues: normalize(dailyViewings, viewingPeak)
+          },
+          {
+            key: "applications",
+            label: "Applications",
+            unit: "applications",
+            color: "#6574d8",
+            values: days.map((day) => dailyApplications[day]),
+            plotValues: normalize(dailyApplications, applicationPeak)
+          }
+        ], "", {
+          label: "Property views, viewing requests, and applications during the last 7 days, scaled to each series' weekly peak"
+        });
+      }
     }
 
     if (activityList) {
@@ -554,6 +739,12 @@ async function renderOwnerViewsChart() {
     console.error("Owner property view analytics could not be loaded.", error);
     chart.classList.add("is-empty");
     chart.textContent = "Property view analytics could not be loaded. Please refresh to try again.";
+    if (viewsTrendTotal) viewsTrendTotal.textContent = "Unavailable";
+    if (performanceChart) {
+      performanceChart.classList.add("is-empty");
+      performanceChart.textContent = "Performance analytics could not be loaded. Please refresh to try again.";
+    }
+    if (performanceSummary) performanceSummary.textContent = "Unavailable";
     if (activityList) activityList.textContent = "Recent activity could not be loaded.";
   }
 }

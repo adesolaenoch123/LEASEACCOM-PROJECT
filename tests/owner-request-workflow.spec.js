@@ -114,14 +114,27 @@ test("owner dashboard graphs recorded property views and lists recent view activ
         lastViewedAt: new Date().toISOString()
       }
     }));
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    localStorage.setItem("leaseaccomViewingRequests", JSON.stringify([{
+      created_at: new Date().toISOString()
+    }]));
+    localStorage.setItem("leaseaccomRentalApplications", JSON.stringify([{
+      created_at: yesterday.toISOString()
+    }]));
   });
 
   await page.goto("/owner-dashboard.html");
 
   await expect(page.locator("#ownerTotalViews")).toHaveText("5");
-  await expect(page.locator("#ownerEngagementChart .owner-chart-bar")).toHaveCount(7);
+  await expect(page.locator("#ownerEngagementChart svg")).toHaveCount(1);
+  await expect(page.locator("#ownerEngagementChart .owner-chart-line[data-series='views']")).toHaveAttribute("d", /M .*L/);
   const today = new Date().toISOString().slice(0, 10);
-  await expect(page.locator(`#ownerEngagementChart [data-day="${today}"]`)).toHaveAttribute("aria-label", /2 views/);
+  await expect(page.locator(`#ownerEngagementChart [data-day="${today}"]`)).toHaveAttribute("data-count", "2");
+  await expect(page.locator("#ownerPerformanceChart svg")).toHaveCount(1);
+  await expect(page.locator("#ownerPerformanceChart .owner-chart-line")).toHaveCount(3);
+  await expect(page.locator(`#ownerPerformanceChart [data-series="viewings"][data-day="${today}"]`)).toHaveAttribute("data-count", "1");
+  await expect(page.locator("#ownerPerformanceSummary")).toHaveText("2 requests");
   await expect(page.locator("#ownerRecentActivity")).toContainText("Green View Apartments");
   await expect(page.locator("#ownerRecentActivity")).toContainText("Property viewed");
   await expect(page.locator("#ownerManagementTitle")).toHaveCSS("color", "rgb(13, 117, 71)");
