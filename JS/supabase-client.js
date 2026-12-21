@@ -413,6 +413,8 @@
     if (!user) return false;
 
     try {
+      var profile = user.profile || {};
+      var metadata = user.user_metadata || {};
       var payload = {
         property_id: String(viewingRequest.propertyId || viewingRequest.property_id || ""),
         tenant_id: user.id,
@@ -421,16 +423,27 @@
         preferred_date: viewingRequest.viewingDate || null,
         preferred_time: viewingRequest.viewingTime || null,
         notes: viewingRequest.message || null,
+        tenant_name: profile.full_name || metadata.full_name || viewingRequest.viewerName || null,
+        tenant_email: user.email || null,
+        tenant_phone: profile.phone || metadata.phone || null,
+        tenant_city: profile.city || null,
+        tenant_state: profile.state || null,
         status_history: Array.isArray(viewingRequest.statusHistory) ? viewingRequest.statusHistory : [{ status: viewingRequest.status || "requested", at: new Date().toISOString(), by: "tenant" }]
       };
 
-      if (viewingRequest.id) {
+      var hasPersistedId = viewingRequest.id && !String(viewingRequest.id).startsWith("vr-");
+      if (hasPersistedId) {
         var updateResult = await leaseaccomSupabase
           .from("viewings")
           .update(payload)
           .eq("id", viewingRequest.id)
+          .eq("tenant_id", user.id)
           .select()
           .maybeSingle();
+        if (updateResult.error) {
+          console.error("persistViewingRequest update error:", updateResult.error);
+          return false;
+        }
         return !updateResult.error && !!updateResult.data;
       }
 

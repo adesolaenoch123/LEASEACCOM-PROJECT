@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import logging
 from typing import Any, Dict, Optional
 
 from supabase import Client, create_client
 
 from config import settings
+
+logger = logging.getLogger(__name__)
 
 
 class AuthService:
@@ -52,23 +55,32 @@ class AuthService:
             return None
 
         app_metadata = getattr(user, "app_metadata", None) or {}
-        if app_metadata.get("role") == "admin":
-            return {"id": user.id, "email": user.email, "role": "admin"}
+        if self.profile_client is None:
+            logger.error("Supabase profile client is unavailable; refusing authenticated access.")
+            return None
 
-        role = "user"
-        if self.profile_client:
-            try:
-                response = (
-                    self.profile_client.table("profiles")
-                    .select("account_type")
-                    .eq("id", user.id)
-                    .maybe_single()
-                    .execute()
-                )
-                profile = response.data or {}
-                if profile.get("account_type") in {"tenant", "owner", "admin"}:
-                    role = profile["account_type"]
-            except Exception:
-                pass
+        try:
+            response = (
+                self.profile_client.table("profiles")
+                .select("account_type, account_status")
+                .eq("id", user.id)
+                .maybe_single()
+                .execute()
+            )
+            profile = response.data
+        except Exception:
+            logger.exception("Unable to verify the authenticated user's account status.")
+            return None
+
+        if not isinstance(profile, dict):
+            return None
+
+        account_status = profile.get("account_status")
+        if not isinstance(account_status, str) or account_status.strip().lower() != "active":
+            return None
+
+        role = "admin" if app_metadata.get("role") == "admin" else "user"
+        if role != "admin" and profile.get("account_type") in {"tenant", "owner", "admin"}:
+            role = profile["account_type"]
 
         return {"id": user.id, "email": user.email, "role": role}

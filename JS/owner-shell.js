@@ -107,13 +107,13 @@
       </div>
     </div>
     ${item('owner-dashboard.html', 'dashboard', 'bx-home-alt', 'Dashboard')}
-    ${item('owner-dashboard.html#myProperties', 'properties', 'bx-building-house', 'Properties')}
+    ${item('owner-listings.html', 'listings', 'bx-building-house', 'My listings')}
     ${item('owner-verification.html', 'verification', 'bx-badge-check', 'Verification')}
     ${item('add-property.html', 'add', 'bx-plus-circle', 'Add property')}
-    ${item('owner-dashboard.html#ownerViewings', 'viewings', 'bx-calendar', 'Viewings')}
-    ${item('owner-dashboard.html#ownerApplications', 'applications', 'bx-file', 'Applications')}
+    ${item('owner-viewings.html', 'viewings', 'bx-calendar', 'Viewings')}
+    ${item('owner-applications.html', 'applications', 'bx-file', 'Applications')}
     ${item('owner-messages.html', 'messages', 'bx-message-dots', 'Messages')}
-    ${item('owner-dashboard.html#ownerStore', 'propertypage', 'bx-buildings', 'Property page appearance')}
+    ${item('owner-appearance.html', 'appearance', 'bx-palette', 'Property page appearance')}
     ${item('owner-storefront.html', 'public-propertypage', 'bx-store-alt', 'Public property page')}
     ${item('owner-payments.html', 'payments', 'bx-wallet', 'Payments')}
     ${item('owner-dashboard.html#ownerPlan', 'plan', 'bx-diamond', 'Plan')}
@@ -320,7 +320,11 @@
       messages: 'messages',
       add: 'add',
       propertypage: 'public-propertypage',
-      payments: 'payments'
+      listings: 'listings',
+      appearance: 'appearance',
+      payments: 'payments',
+      viewings: 'viewings',
+      applications: 'applications'
     };
     const active = activeMap[page] || page;
     const content = mount.innerHTML;

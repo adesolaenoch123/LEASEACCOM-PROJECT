@@ -259,7 +259,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         featureItems.push(`
             <div class="feature">
                 <strong>🛏</strong>
-                <span>${property.bedrooms} Bedroom${Number(property.bedrooms) === 1 ? "" : "s"}</span>
+                <span>${escapePropertyHtml(property.bedrooms)} Bedroom${Number(property.bedrooms) === 1 ? "" : "s"}</span>
             </div>
         `);
     }
@@ -268,7 +268,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         featureItems.push(`
             <div class="feature">
                 <strong>🚿</strong>
-                <span>${property.bathrooms} Bathroom${Number(property.bathrooms) === 1 ? "" : "s"}</span>
+                <span>${escapePropertyHtml(property.bathrooms)} Bathroom${Number(property.bathrooms) === 1 ? "" : "s"}</span>
             </div>
         `);
     }
@@ -277,7 +277,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         featureItems.push(`
             <div class="feature">
                 <strong>📐</strong>
-                <span>${type === "Land" ? "Land size" : "Space size"}: ${property.size}</span>
+                <span>${type === "Land" ? "Land size" : "Space size"}: ${escapePropertyHtml(property.size)}</span>
             </div>
         `);
     }
@@ -285,7 +285,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     featureItems.push(`
         <div class="feature">
             <strong>${type === "Land" ? "🌳" : type === "Shop" ? "🏪" : type === "Office" ? "💼" : "🏠"}</strong>
-            <span>${type}</span>
+            <span>${escapePropertyHtml(type)}</span>
         </div>
     `);
 
@@ -480,11 +480,11 @@ document.addEventListener("DOMContentLoaded", async () => {
                     <div class="gallery-track" id="galleryTrack">
                         ${galleryMedia.map((media, i) => media.type === "video" ? `
                             <div class="gallery-slide is-video">
-                                <video src="${media.src}" controls playsinline preload="metadata"></video>
+                                <video src="${escapePropertyHtml(media.src)}" controls playsinline preload="metadata"></video>
                             </div>
                         ` : `
                             <div class="gallery-slide">
-                                <img src="${media.src}" alt="${(property.title || "Property")} photo ${i + 1}"
+                                <img src="${escapePropertyHtml(media.src)}" alt="${escapePropertyHtml(property.title || "Property")} photo ${i + 1}"
                                     onerror="this.style.opacity=.3">
                             </div>
                         `).join("")}
@@ -507,7 +507,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                             ${verificationBadge}
 
                             <div class="property-type">
-                                ${property.type || "Property"}
+                                ${escapePropertyHtml(property.type || "Property")}
                             </div>
 
                         </div>
@@ -528,13 +528,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
                     <h1>
-                        ${property.title || "Untitled Property"}
+                        ${escapePropertyHtml(property.title || "Untitled Property")}
                     </h1>
 
 
                     <div class="property-location">
                         📍
-                        ${property.location || property.city || "Nigeria"}
+                        ${escapePropertyHtml(property.location || property.city || "Nigeria")}
                     </div>
 
                 </div>
@@ -595,7 +595,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
                     <p>
                         📍
-                        ${property.location || property.city || "Nigeria"}
+                        ${escapePropertyHtml(property.location || property.city || "Nigeria")}
                     </p>
 
                     <div class="map-placeholder">
@@ -749,7 +749,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                                 <p>
                                     ${
                                         property.ownerName
-                                            ? `Listed by ${property.ownerName}.`
+                                            ? `Listed by ${escapePropertyHtml(property.ownerName)}.`
                                             : "Owner details are shared securely through LeaseAccom."
                                     }
                                 </p>
@@ -812,7 +812,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                         </span>
 
                         <small>
-                            / ${property.period || "year"}
+                            / ${escapePropertyHtml(property.period || "year")}
                         </small>
 
                     </div>
@@ -892,9 +892,9 @@ document.addEventListener("DOMContentLoaded", async () => {
                         ${trustChecksHtml}
                     </ul>
                     <div class="lh-trust-owner">
-                        <div class="lh-trust-owner-avatar">${(property.ownerName || "O").trim().charAt(0).toUpperCase()}</div>
+                        <div class="lh-trust-owner-avatar">${escapePropertyHtml((property.ownerName || "O").trim().charAt(0).toUpperCase())}</div>
                         <div>
-                            <strong>${property.ownerName || "Property owner"}</strong>
+                            <strong>${escapePropertyHtml(property.ownerName || "Property owner")}</strong>
                             <span>${ownerVerified || isVerified ? "Owner status: Verified path" : "Owner status: Standard listing"}</span>
                         </div>
                     </div>
@@ -2221,7 +2221,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     map[id].lastViewedAt = new Date().toISOString();
     localStorage.setItem(key, JSON.stringify(map));
     if (window.LeaseAccomCloud && typeof window.LeaseAccomCloud.recordView === "function") {
-      try { window.LeaseAccomCloud.recordView(id); } catch (e) {}
+      window.LeaseAccomCloud.recordView(id).then(function (result) {
+        if (result && !result.ok && !result.offline) {
+          console.warn("Property view could not be recorded in the cloud:", result.error);
+        }
+      }).catch(function (error) {
+        console.warn("Property view could not be recorded in the cloud:", error);
+      });
     }
     // also bump on stored property list if present
     try {

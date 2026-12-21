@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Property page appearance — LeaseAccom Owner</title>
+  <meta name="description" content="Customize the public LeaseAccom property page tenants see.">
+  <link rel="stylesheet" href="CSS/style.css">
+  <link rel="stylesheet" href="CSS/notifications.css">
+  <link rel="stylesheet" href="https://cdn.boxicons.com/3.0.8/fonts/basic/boxicons.min.css">
+</head>
+<body data-auth-gate="owner" class="owner-lounge-body" data-owner-page="appearance" data-owner-title="Property page appearance">
+  <div id="ownerShellMount">
+    <section class="owner-management-intro">
+      <div>
+        <span class="owner-eyebrow">YOUR PUBLIC PROFILE</span>
+        <h2>Property page appearance</h2>
+        <p>Build a consistent property brand. Your preview updates as you make changes.</p>
+      </div>
+      <a href="owner-storefront.html" class="owner-management-preview-link">
+        <i class="bx bx-show" aria-hidden="true"></i> Preview public page
+      </a>
+    </section>
+    <section class="owner-panel owner-store-panel" id="ownerStore" data-plan-feature="property_page_appearance">
+      <div class="owner-panel-head">
+        <div>
+          <span class="owner-eyebrow">BRAND SETTINGS</span>
+          <h3 class="owner-panel-title">Customize your public page</h3>
+          <p class="owner-panel-subtitle">Choose the name, banner, and details tenants see when they browse your properties.</p>
+        </div>
+        <span class="owner-store-product-count" id="ownerStoreProductCount">0 properties</span>
+      </div>
+      <span id="ownerListingCount" hidden>0</span>
+      <div class="owner-store-layout">
+        <div class="owner-store-form">
+          <h3>Page identity</h3>
+          <p class="owner-muted">Keep your business details clear and recognizable.</p>
+          <label class="owner-field">
+            <span>Banner image</span>
+            <div class="owner-banner-preview" id="ownerBannerPreview">
+              <span>More Than Shelter — It&apos;s Home.</span>
+              <button type="button" class="owner-change-btn" id="ownerBannerBtn">Change banner</button>
+            </div>
+            <input type="file" id="ownerBannerInput" accept="image/*" hidden>
+          </label>
+          <label class="owner-field">
+            <span>Business logo</span>
+            <div class="owner-logo-row">
+              <div class="owner-logo-preview" id="ownerLogoPreview">LA</div>
+              <button type="button" class="owner-change-btn" id="ownerLogoBtn">Choose logo</button>
+              <input type="file" id="ownerLogoInput" accept="image/*" hidden>
+            </div>
+          </label>
+          <label class="owner-field">
+            <span>Property page name</span>
+            <input type="text" id="ownerStoreNameInput" placeholder="e.g. Green Park Homes" maxlength="60">
+          </label>
+          <label class="owner-field">
+            <span>Tagline</span>
+            <input type="text" id="ownerStoreTaglineInput" placeholder="e.g. Quality homes across Lagos" maxlength="80">
+          </label>
+          <label class="owner-field">
+            <span>Profile goal</span>
+            <input type="text" id="ownerStoreGoalInput" placeholder="e.g. Reach 20 active listings" maxlength="80">
+          </label>
+          <div class="owner-store-actions">
+            <button type="button" class="primary-btn" id="ownerSaveStoreBtn">Save changes</button>
+            <span class="owner-muted">Changes are saved to your owner profile.</span>
+          </div>
+        </div>
+        <div class="owner-store-preview-wrap">
+          <span class="owner-eyebrow">LIVE PREVIEW</span>
+          <h3>How tenants see your page</h3>
+          <p class="owner-muted">This preview updates as you edit your details.</p>
+          <div class="owner-phone-preview">
+            <div class="owner-phone-banner" id="liveBannerText">More Than Shelter — It&apos;s Home.</div>
+            <div class="owner-phone-body">
+              <div class="owner-phone-logo" id="liveLogoText">LA</div>
+              <strong id="liveOwnerName">LeaseAccom Owner</strong>
+              <p id="livestoreTagline">Explore quality homes</p>
+              <div class="owner-phone-goal" id="livestoreGoal">List quality homes</div>
+              <div class="owner-phone-actions">
+                <span class="owner-phone-chip">Owner profile</span>
+                <span class="owner-phone-chip" id="liveProductChip">0 properties</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="JS/supabase-client.js"></script>
+  <script src="JS/auth-gate.js" data-gate="owner" id="leaseaccom-auth-gate"></script>
+  <script src="JS/leaseaccom-live-mode.js"></script>
+  <script src="JS/leaseaccom-cloud.js"></script>
+  <script src="JS/leaseaccom-data.js"></script>
+  <script src="JS/owner-shell.js"></script>
+  <script src="JS/config.js"></script>
+  <script src="JS/api-client.js"></script>
+  <script src="JS/plans.js"></script>
+  <script src="JS/owner-cloud-properties.js"></script>
+  <script src="JS/leaseaccom-polish.js"></script>
+  <script src="JS/owner-lounge.js"></script>
+  <script src="JS/owner-mobile-nav.js"></script>
+  <script src="JS/skeletons.js"></script>
+</body>
+</html>

@@ -131,6 +131,8 @@
   }
 
   function setupstore() {
+    const panel = document.getElementById("ownerStore");
+
     try {
       const rawUser = localStorage.getItem("leaseaccomCurrentUser") || localStorage.getItem("leasehubCurrentUser") || localStorage.getItem("currentUser");
       const user = rawUser ? JSON.parse(rawUser) : null;
@@ -138,13 +140,13 @@
         window.LeaseAccomPlans.grantFoundingPromo(user);
         window.setTimeout(refreshOwnerPlanUI, 250);
       }
+      if (!panel) return;
       if (window.LeaseAccomPlans && user && !window.LeaseAccomPlans.canAccessFeature("property_page_appearance", user)) {
-        const panel = document.getElementById("ownerStore");
-        if (panel) {
-          panel.classList.add("is-locked");
-          const form = panel.querySelector(".owner-store-form");
-          if (form) {
-            form.innerHTML = `
+        panel.classList.add("is-locked");
+        const form = panel.querySelector(".owner-store-form");
+        if (form) {
+          const upgradeHref = document.getElementById("ownerPricingPlans") ? "#ownerPricingPlans" : "owner-plans.html";
+          form.innerHTML = `
               <div class="owner-store-upgrade-card">
                 <div class="owner-store-upgrade-icon"><i class="bx bx-lock-alt" aria-hidden="true"></i></div>
                 <span class="owner-store-upgrade-label">PREMIUM FEATURE</span>
@@ -155,13 +157,13 @@
                   <li><i class="bx bx-check" aria-hidden="true"></i> Branded banner and logo</li>
                   <li><i class="bx bx-check" aria-hidden="true"></i> Public owner profile for tenants</li>
                 </ul>
-                <a class="primary-btn owner-store-upgrade-btn" href="#ownerPricingPlans">View upgrade plans</a>
+                <a class="primary-btn owner-store-upgrade-btn" href="${upgradeHref}">View upgrade plans</a>
               </div>`;
-          }
         }
         return;
       }
     } catch (e) {}
+    if (!panel) return;
     window.LeaseAccomCloud?.getOwnerStorefront?.().then((result) => {
       if (result?.ok) { storeData = result.data || {}; applystoreToUI(storeData); }
     });
@@ -375,6 +377,188 @@
 })();
 
 
+async function renderOwnerViewsChart() {
+  const chart = document.getElementById("ownerEngagementChart");
+  const activityList = document.getElementById("ownerRecentActivity");
+  const totalElement = document.getElementById("ownerTotalViews");
+  if (!chart) return;
+
+  chart.textContent = "Loading property views…";
+  if (activityList) activityList.textContent = "Loading recent activity…";
+
+  let user = null;
+  try {
+    user = JSON.parse(
+      localStorage.getItem("leaseaccomCurrentUser") ||
+      localStorage.getItem("leasehubCurrentUser") ||
+      localStorage.getItem("currentUser") ||
+      "null"
+    );
+  } catch (error) {
+    console.warn("Owner details could not be read for view analytics.", error);
+  }
+  const ownerId = user && user.id != null ? String(user.id) : "";
+  const cloud = window.LeaseAccomCloud;
+  const cutoff = new Date();
+  cutoff.setUTCHours(0, 0, 0, 0);
+  cutoff.setUTCDate(cutoff.getUTCDate() - 6);
+  const since = cutoff.toISOString().slice(0, 10);
+  let properties = [];
+  let events = [];
+  let localViews = {};
+  let isCloud = !!(cloud && typeof cloud.hasSb === "function" && cloud.hasSb());
+
+  try {
+    if (isCloud) {
+      const propertiesResult = await cloud.listOwnerProperties(ownerId);
+      if (!propertiesResult.ok) throw new Error(propertiesResult.error || "Owner listings could not be loaded.");
+      properties = propertiesResult.data || [];
+      const propertyIds = properties.map((property) => property.id).filter(Boolean);
+      const viewsResult = await cloud.listOwnerPropertyViews(propertyIds, since);
+      if (!viewsResult.ok) throw new Error(viewsResult.error || "Property view activity could not be loaded.");
+      events = viewsResult.data || [];
+    } else {
+      const readArray = (key) => {
+        try {
+          const value = JSON.parse(localStorage.getItem(key) || "[]");
+          return Array.isArray(value) ? value : [];
+        } catch (error) {
+          console.warn("Saved owner listings could not be read for view analytics.", error);
+          return [];
+        }
+      };
+      const cachedProperties = readArray("leaseaccomProperties")
+        .concat(readArray("leasehubProperties"), readArray("currentProperties"));
+      const ownedProperties = cachedProperties.filter((property) =>
+        ownerId && String(property.ownerId || property.owner_id || "") === ownerId
+      );
+      const userProperties = Array.isArray(user && user.properties) ? user.properties : [];
+      const uniqueProperties = new Map();
+      ownedProperties.concat(userProperties).forEach((property) => {
+        if (property && property.id != null) uniqueProperties.set(String(property.id), property);
+      });
+      properties = Array.from(uniqueProperties.values());
+      try {
+        localViews = JSON.parse(localStorage.getItem("leaseaccomPropertyViews") || "{}") || {};
+      } catch (error) {
+        console.warn("Saved property view activity could not be read.", error);
+      }
+    }
+
+    const propertyById = new Map(properties.map((property) => [String(property.id), property]));
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+      const date = new Date();
+      date.setUTCHours(0, 0, 0, 0);
+      date.setUTCDate(date.getUTCDate() - i);
+      days.push(date.toISOString().slice(0, 10));
+    }
+    const dailyTotals = Object.fromEntries(days.map((day) => [day, 0]));
+    if (isCloud) {
+      events.forEach((event) => {
+        const day = String(event.viewed_on || event.created_at || "").slice(0, 10);
+        if (Object.prototype.hasOwnProperty.call(dailyTotals, day)) dailyTotals[day] += 1;
+      });
+    } else {
+      properties.forEach((property) => {
+        const record = localViews[String(property.id)];
+        if (record && record.byDay) {
+          days.forEach((day) => {
+            dailyTotals[day] += Number(record.byDay[day]) || 0;
+          });
+        }
+      });
+      events = properties.map((property) => {
+        const record = localViews[String(property.id)] || {};
+        return {
+          property_id: property.id,
+          created_at: record.lastViewedAt || "",
+          viewed_on: record.lastViewedAt ? String(record.lastViewedAt).slice(0, 10) : ""
+        };
+      }).filter((event) => event.created_at);
+    }
+
+    const totalViews = properties.reduce((sum, property) => {
+      const record = localViews[String(property.id)] || {};
+      const propertyTotal = Number(property.views_count != null ? property.views_count : property.views) || 0;
+      return sum + Math.max(propertyTotal, Number(record.total) || 0);
+    }, 0);
+    if (totalElement) totalElement.textContent = String(totalViews);
+
+    chart.replaceChildren();
+    chart.setAttribute("aria-label", "Property views during the last 7 days");
+    chart.setAttribute("role", "list");
+    if (!properties.length) {
+      chart.classList.add("is-empty");
+      chart.textContent = "Add a listing to start recording property views.";
+    } else {
+      chart.classList.remove("is-empty");
+      const max = Math.max(0, ...days.map((day) => dailyTotals[day]));
+      days.forEach((day) => {
+        const count = dailyTotals[day];
+        const date = new Date(day + "T00:00:00");
+        const label = date.toLocaleDateString(undefined, { weekday: "short" });
+        const column = document.createElement("div");
+        column.className = "owner-chart-bar";
+        column.setAttribute("role", "listitem");
+        column.setAttribute("aria-label", `${label}: ${count} ${count === 1 ? "view" : "views"}`);
+        column.dataset.day = day;
+        const bar = document.createElement("div");
+        bar.className = "bar";
+        bar.style.height = `${max ? Math.max(4, Math.round((count / max) * 112)) : 4}px`;
+        bar.title = `${count} ${count === 1 ? "view" : "views"}`;
+        const dayLabel = document.createElement("span");
+        dayLabel.textContent = label;
+        const countLabel = document.createElement("small");
+        countLabel.textContent = String(count);
+        column.append(bar, dayLabel, countLabel);
+        chart.appendChild(column);
+      });
+    }
+
+    if (activityList) {
+      activityList.replaceChildren();
+      const recent = events.slice().sort((left, right) =>
+        String(right.created_at || right.viewed_on || "").localeCompare(String(left.created_at || left.viewed_on || ""))
+      ).slice(0, 5);
+      if (!recent.length) {
+        const empty = document.createElement("div");
+        empty.className = "owner-activity-empty";
+        empty.textContent = properties.length ? "No property views recorded yet." : "Activity will appear here when someone views a listing.";
+        activityList.appendChild(empty);
+      } else {
+        recent.forEach((event) => {
+          const property = propertyById.get(String(event.property_id));
+          const item = document.createElement("div");
+          item.className = "owner-activity-item";
+          const icon = document.createElement("i");
+          icon.className = "bx bx-show";
+          icon.setAttribute("aria-hidden", "true");
+          const details = document.createElement("div");
+          const title = document.createElement("strong");
+          title.textContent = property && property.title ? property.title : "Your property";
+          const meta = document.createElement("small");
+          const timestamp = event.created_at || event.viewed_on;
+          const time = timestamp ? new Date(timestamp).toLocaleString(undefined, {
+            dateStyle: "medium",
+            timeStyle: event.created_at ? "short" : undefined
+          }) : "Recently";
+          meta.textContent = `Property viewed · ${time}`;
+          details.append(title, meta);
+          item.append(icon, details);
+          activityList.appendChild(item);
+        });
+      }
+    }
+  } catch (error) {
+    console.error("Owner property view analytics could not be loaded.", error);
+    chart.classList.add("is-empty");
+    chart.textContent = "Property view analytics could not be loaded. Please refresh to try again.";
+    if (activityList) activityList.textContent = "Recent activity could not be loaded.";
+  }
+}
+
+
 /* ===== Subscription plan UI ===== */
 function refreshOwnerPlanUI() {
   if (!window.LeaseAccomPlans) return;
@@ -450,94 +634,6 @@ function refreshOwnerPlanUI() {
     }
   }
 
-  // Live engagement chart from property views
-  (function renderOwnerViewsChart() {
-    const chart = document.getElementById("ownerEngagementChart");
-    if (!chart) return;
-    let viewsMap = {};
-    try { viewsMap = JSON.parse(localStorage.getItem("leaseaccomPropertyViews") || "{}") || {}; } catch (e) {}
-    // Prefer live views_count from cloud-loaded properties if present
-    try {
-      const cloudProps = JSON.parse(localStorage.getItem("leaseaccomProperties") || "[]");
-      if (Array.isArray(cloudProps)) {
-        cloudProps.forEach(function (p) {
-          if (p && p.id != null && (p.views_count != null || p.views != null)) {
-            const key = String(p.id);
-            const total = Number(p.views_count != null ? p.views_count : p.views) || 0;
-            if (!viewsMap[key]) viewsMap[key] = { total: total, byDay: {} };
-            else viewsMap[key].total = Math.max(Number(viewsMap[key].total) || 0, total);
-          }
-        });
-      }
-    } catch (e) {}
-    let props = [];
-    try {
-      props = JSON.parse(localStorage.getItem("leaseaccomProperties") || localStorage.getItem("leasehubProperties") || "[]") || [];
-    } catch (e) {}
-    const user = (function () {
-      try {
-        return JSON.parse(
-          localStorage.getItem("leasehubCurrentUser") ||
-            localStorage.getItem("leaseaccomCurrentUser") ||
-            "null"
-        );
-      } catch (e) { return null; }
-    })();
-    const ownerId = user && user.id != null ? String(user.id) : "";
-    const mine = (Array.isArray(props) ? props : []).filter(function (p) {
-      return ownerId && String(p.ownerId) === ownerId;
-    });
-    // Build bars: last 7 days totals across owner properties, or per-property totals
-    const days = [];
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      days.push(d.toISOString().slice(0, 10));
-    }
-    const dayTotals = days.map(function (day) {
-      let sum = 0;
-      mine.forEach(function (p) {
-        const rec = viewsMap[String(p.id)];
-        if (rec && rec.byDay && rec.byDay[day]) sum += Number(rec.byDay[day]) || 0;
-      });
-      return sum;
-    });
-    const max = Math.max.apply(null, dayTotals.concat([0]));
-    const totalViews = mine.reduce(function (s, p) {
-      const rec = viewsMap[String(p.id)];
-      return s + (rec ? Number(rec.total) || 0 : Number(p.views) || 0);
-    }, 0);
-    const viewsLabel = document.querySelector(".owner-stat small");
-    // Prefer specific views stat if present
-    const viewStat = document.getElementById("ownerTotalViews");
-    if (viewStat) viewStat.textContent = String(totalViews);
-
-    if (!mine.length || (max === 0 && totalViews === 0)) {
-      chart.innerHTML = '<div class="owner-chart-empty">No views yet. When tenants open your listings, the graph fills in here.</div>';
-      return;
-    }
-    if (max === 0) {
-      // show per-property bars instead
-      const rows = mine.slice(0, 7).map(function (p) {
-        const rec = viewsMap[String(p.id)];
-        const v = rec ? Number(rec.total) || 0 : Number(p.views) || 0;
-        return { label: (p.title || "Listing").slice(0, 10), v: v };
-      });
-      const m2 = Math.max.apply(null, rows.map(function (r) { return r.v; }).concat([1]));
-      chart.innerHTML = rows.map(function (r) {
-        const h = Math.max(6, Math.round((r.v / m2) * 120));
-        return '<div class="owner-chart-bar"><div class="bar" style="height:' + h + 'px"></div><span>' + r.label + ' · ' + r.v + '</span></div>';
-      }).join("");
-      return;
-    }
-    chart.innerHTML = days.map(function (day, i) {
-      const v = dayTotals[i];
-      const h = Math.max(6, Math.round((v / max) * 120));
-      const label = day.slice(5); // MM-DD
-      return '<div class="owner-chart-bar"><div class="bar" style="height:' + h + 'px" title="' + v + ' views"></div><span>' + label + '</span></div>';
-    }).join("");
-  })();
-
   const tracking = document.getElementById("ownerViewerTracking");
   if (tracking) {
     const ok = limits.features.viewerTracking;
@@ -550,6 +646,7 @@ function refreshOwnerPlanUI() {
 
 document.addEventListener("DOMContentLoaded", () => {
   try { refreshOwnerPlanUI(); } catch (e) { console.warn(e); }
+  renderOwnerViewsChart();
 });
 
 window.addEventListener("storage", (event) => {

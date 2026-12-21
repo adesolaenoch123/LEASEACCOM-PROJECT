@@ -165,6 +165,19 @@
       return response?.conversation ? mapConversation(response.conversation) : null;
     },
 
+    async createConversationFromRequest(requestType, requestId) {
+      const response = await request("/conversations/from-request", {
+        method: "POST",
+        body: {
+          request_type: requestType,
+          request_id: String(requestId)
+        }
+      });
+      return response?.conversation
+        ? cacheConversation(mapConversation(response.conversation))
+        : null;
+    },
+
     async listMessages(conversation) {
       const response = await request(
         `/conversations/${encodeURIComponent(conversation.id)}/messages`

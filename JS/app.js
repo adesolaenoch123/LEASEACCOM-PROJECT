@@ -1,3 +1,13 @@
+function escapePropertyHtml(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    }[character]));
+}
+
 function propertyShareMarkup(property) {
     const escapeAttribute = value => String(value ?? "").replace(/[&<>"']/g, character => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
@@ -138,6 +148,9 @@ function createPropertyCard(property) {
     const saved =
         JSON.parse(localStorage.getItem("savedProperties")) || [];
 
+    const propertyIdArgument =
+        escapePropertyHtml(JSON.stringify(String(property.id)));
+
     const isSaved =
         saved.includes(property.id);
 
@@ -169,14 +182,14 @@ function createPropertyCard(property) {
 
         <article
             class="property-card"
-            onclick="openProperty('${String(property.id).replace(/'/g, "")}')"
+            onclick="openProperty(${propertyIdArgument})"
         >
 
             <div class="property-image">
 
                 <img
-                    src="${property.image}"
-                    alt="${property.title}"
+                    src="${escapePropertyHtml(property.image)}"
+                    alt="${escapePropertyHtml(property.title)}"
                     loading="lazy"
                 >
 
@@ -198,7 +211,7 @@ function createPropertyCard(property) {
 
                 <button
                     class="save-btn ${isSaved ? "saved" : ""}"
-                    data-id="${property.id}"
+                    data-id="${escapePropertyHtml(property.id)}"
                     aria-label="Save property"
                     onclick="event.stopPropagation()"
                 >
@@ -207,7 +220,7 @@ function createPropertyCard(property) {
 
                 <button
                     class="compare-card-btn"
-                    data-compare-id="${property.id}"
+                    data-compare-id="${escapePropertyHtml(property.id)}"
                     aria-label="Add property to comparison"
                     onclick="event.stopPropagation()"
                     type="button"
@@ -221,15 +234,15 @@ function createPropertyCard(property) {
             <div class="property-info">
 
                 <div class="property-type">
-                    ${property.type}
+                    ${escapePropertyHtml(property.type)}
                 </div>
 
                 <h3>
-                    ${property.title}
+                    ${escapePropertyHtml(property.title)}
                 </h3>
 
                 <div class="property-location">
-                    <i class="bx bx-map" aria-hidden="true"></i> ${property.location}
+                    <i class="bx bx-map" aria-hidden="true"></i> ${escapePropertyHtml(property.location)}
                 </div>
 
                 <div class="property-price">
@@ -237,7 +250,7 @@ function createPropertyCard(property) {
                     ₦${price}
 
                     <span>
-                        / ${property.period}
+                        / ${escapePropertyHtml(property.period)}
                     </span>
 
                 </div>
@@ -249,7 +262,7 @@ function createPropertyCard(property) {
                         ?
                         `
                         <span>
-                            <i class="bx bx-bed" aria-hidden="true"></i> ${property.bedrooms} beds
+                            <i class="bx bx-bed" aria-hidden="true"></i> ${escapePropertyHtml(property.bedrooms)} beds
                         </span>
                         `
                         :
@@ -257,7 +270,7 @@ function createPropertyCard(property) {
                     }
 
                     <span>
-                        <i class="bx bx-bath" aria-hidden="true"></i> ${property.bathrooms} baths
+                        <i class="bx bx-bath" aria-hidden="true"></i> ${escapePropertyHtml(property.bathrooms)} baths
                     </span>
 
                 </div>
@@ -265,7 +278,7 @@ function createPropertyCard(property) {
                 <div class="property-actions">
                     <button type="button" class="view-property-btn"
                         aria-label="View property details"
-                        onclick="event.stopPropagation(); openProperty('${String(property.id).replace(/'/g, "")}');">
+                        onclick="event.stopPropagation(); openProperty(${propertyIdArgument});">
                         View <i class="bx bx-arrow-right" aria-hidden="true"></i>
                     </button>
                     ${propertyShareMarkup(property)}
@@ -919,7 +932,7 @@ function updateCompareTray() {
     count.textContent = `${selected.length} of 3 selected`;
     compareButton.disabled = selected.length < 2;
     selectedContainer.innerHTML = selected
-        .map(property => `<span>${property.title}</span>`)
+        .map(property => `<span>${escapePropertyHtml(property.title)}</span>`)
         .join("");
 }
 
@@ -941,8 +954,8 @@ function openComparison() {
         ["Verification", property => property.verified ? "Verified" : "Pending"]
     ];
 
-    table.innerHTML = `<div class="compare-row compare-properties"><span></span>${selected.map(property => `<strong>${property.title}</strong>`).join("")}</div>` +
-        rows.map(([label, value]) => `<div class="compare-row"><strong>${label}</strong>${selected.map(property => `<span>${value(property)}</span>`).join("")}</div>`).join("");
+    table.innerHTML = `<div class="compare-row compare-properties"><span></span>${selected.map(property => `<strong>${escapePropertyHtml(property.title)}</strong>`).join("")}</div>` +
+        rows.map(([label, value]) => `<div class="compare-row"><strong>${label}</strong>${selected.map(property => `<span>${escapePropertyHtml(value(property))}</span>`).join("")}</div>`).join("");
 
     modal.classList.add("is-open");
     modal.setAttribute("aria-hidden", "false");
@@ -1159,9 +1172,10 @@ if (marketplaceContainer) {
         results.forEach(property => {
             const coordinates = cityCoordinates[property.city];
             if (!coordinates) return;
+            const propertyUrl = `property-details.html?id=${encodeURIComponent(String(property.id))}`;
             L.marker(coordinates)
                 .addTo(map)
-                .bindPopup(`<strong>${property.title}</strong><br>${property.city} · ₦${new Intl.NumberFormat("en-NG").format(property.price)}<br><a href="property-details.html?id=${property.id}">View property</a>`);
+                .bindPopup(`<strong>${escapePropertyHtml(property.title)}</strong><br>${escapePropertyHtml(property.city)} · ₦${escapePropertyHtml(new Intl.NumberFormat("en-NG").format(property.price))}<br><a href="${escapePropertyHtml(propertyUrl)}">View property</a>`);
         });
     }
 
@@ -1446,20 +1460,20 @@ if (
                 <div class="gallery-main">
 
                     <img
-                        src="${property.image}"
-                        alt="${property.title}"
+                        src="${escapePropertyHtml(property.image)}"
+                        alt="${escapePropertyHtml(property.title)}"
                     >
 
                 </div>
 
                 <img
-                    src="${property.image}"
-                    alt="${property.title}"
+                    src="${escapePropertyHtml(property.image)}"
+                    alt="${escapePropertyHtml(property.title)}"
                 >
 
                 <img
-                    src="${property.image}"
-                    alt="${property.title}"
+                    src="${escapePropertyHtml(property.image)}"
+                    alt="${escapePropertyHtml(property.title)}"
                 >
 
             </div>
@@ -1470,15 +1484,15 @@ if (
                 <div>
 
                     <div class="property-detail-type">
-                        ${property.type}
+                        ${escapePropertyHtml(property.type)}
                     </div>
 
                     <h1 class="property-detail-title">
-                        ${property.title}
+                        ${escapePropertyHtml(property.title)}
                     </h1>
 
                     <div class="property-detail-location">
-                        <i class="bx bx-map" aria-hidden="true"></i> ${property.location}
+                        <i class="bx bx-map" aria-hidden="true"></i> ${escapePropertyHtml(property.location)}
                     </div>
 
 
@@ -1510,8 +1524,8 @@ if (
                     <div class="detail-description">
 
                         <p>
-                            This modern ${property.type.toLowerCase()}
-                            is located in ${property.location}.
+                            This modern ${escapePropertyHtml(String(property.type || "").toLowerCase())}
+                            is located in ${escapePropertyHtml(property.location)}.
                             The property is presented as a
                             demo listing for the LeaseAccom
                             prototype.
@@ -1532,18 +1546,18 @@ if (
                                 property.bedrooms > 0
                                 ?
                                 `<div class="amenity">
-                                    🛏 ${property.bedrooms} Bedrooms
+                                    🛏 ${escapePropertyHtml(property.bedrooms)} Bedrooms
                                 </div>`
                                 :
                                 ""
                             }
 
                             <div class="amenity">
-                                🚿 ${property.bathrooms} Bathrooms
+                                🚿 ${escapePropertyHtml(property.bathrooms)} Bathrooms
                             </div>
 
                             <div class="amenity">
-                                📍 ${property.city}
+                                📍 ${escapePropertyHtml(property.city)}
                             </div>
 
                             <div class="amenity">
@@ -1584,7 +1598,7 @@ if (
                     </button>
 
                     <a
-                          href="apply.html?property=${property.id}"
+                          href="apply.html?property=${encodeURIComponent(String(property.id))}"
                           class="primary-btn"
                     > 
                         <i class="bx bx-edit-alt" aria-hidden="true"></i> Apply Now
@@ -2637,19 +2651,19 @@ if (ownerPropertiesContainer) {
 
                             <img
                                 class="owner-property-image"
-                                src="${property.image}"
-                                alt="${property.title}"
+                                src="${escapePropertyHtml(property.image)}"
+                                alt="${escapePropertyHtml(property.title)}"
                             >
 
 
                             <div class="owner-property-info">
 
                                 <h3>
-                                    ${property.title}
+                                    ${escapePropertyHtml(property.title)}
                                 </h3>
 
                                 <p>
-                                    <i class="bx bx-map" aria-hidden="true"></i> ${property.location}
+                                    <i class="bx bx-map" aria-hidden="true"></i> ${escapePropertyHtml(property.location)}
                                 </p>
 
                                 <div class="owner-property-price">
@@ -2658,7 +2672,7 @@ if (ownerPropertiesContainer) {
                                         "en-NG"
                                     ).format(property.price)}
 
-                                    / ${property.period}
+                                    / ${escapePropertyHtml(property.period)}
 
                                 </div>
 
@@ -2669,7 +2683,7 @@ if (ownerPropertiesContainer) {
 
                                     <button
                                         class="owner-small-btn"
-                                        onclick="openProperty('${String(property.id).replace(/'/g, "")}')"
+                                        onclick="openProperty(${escapePropertyHtml(JSON.stringify(String(property.id)))})"
                                     >
                                         View
                                     </button>
@@ -3336,8 +3350,8 @@ if (pendingPropertiesContainer) {
             >
 
                 <img
-                    src="${property.image}"
-                    alt="${property.title}"
+                    src="${escapePropertyHtml(property.image)}"
+                    alt="${escapePropertyHtml(property.title)}"
                     class="admin-property-image"
                 >
 
@@ -3347,26 +3361,26 @@ if (pendingPropertiesContainer) {
                 >
 
                     <h3>
-                        ${property.title}
+                        ${escapePropertyHtml(property.title)}
                     </h3>
 
 
                     <p>
-                        <i class="bx bx-map" aria-hidden="true"></i> ${property.location},
-                        ${property.city},
-                        ${property.state}
+                        <i class="bx bx-map" aria-hidden="true"></i> ${escapePropertyHtml(property.location)},
+                        ${escapePropertyHtml(property.city)},
+                        ${escapePropertyHtml(property.state)}
                     </p>
 
 
                     <p>
                         👤 Owner:
-                        ${property.ownerName || "Unknown"}
+                        ${escapePropertyHtml(property.ownerName || "Unknown")}
                     </p>
 
 
                     <p>
                         ₦${price}
-                        / ${property.period}
+                        / ${escapePropertyHtml(property.period)}
                     </p>
 
 
@@ -3375,16 +3389,16 @@ if (pendingPropertiesContainer) {
                     >
 
                         <span class="admin-meta-tag">
-                            ${property.type}
+                            ${escapePropertyHtml(property.type)}
                         </span>
 
                         <span class="admin-meta-tag">
-                            ${property.bedrooms || 0}
+                            ${escapePropertyHtml(property.bedrooms || 0)}
                             bedrooms
                         </span>
 
                         <span class="admin-meta-tag">
-                            ${property.bathrooms || 0}
+                            ${escapePropertyHtml(property.bathrooms || 0)}
                             bathrooms
                         </span>
 
@@ -3412,7 +3426,7 @@ if (pendingPropertiesContainer) {
 
                     <button
                         class="admin-view-btn"
-                        onclick="adminViewProperty(${property.id})"
+                        onclick="adminViewProperty(${escapePropertyHtml(JSON.stringify(property.id))})"
                     >
                         View Details
                     </button>
@@ -3424,7 +3438,7 @@ if (pendingPropertiesContainer) {
 
                             <button
                                 class="admin-approve-btn"
-                                onclick="approveProperty(${property.id})"
+                                onclick="approveProperty(${escapePropertyHtml(JSON.stringify(property.id))})"
                             >
                                 ✓ Approve
                             </button>
@@ -3432,7 +3446,7 @@ if (pendingPropertiesContainer) {
 
                             <button
                                 class="admin-reject-btn"
-                                onclick="rejectProperty(${property.id})"
+                                onclick="rejectProperty(${escapePropertyHtml(JSON.stringify(property.id))})"
                             >
                                 ✕ Reject
                             </button>
@@ -4112,25 +4126,25 @@ if (applicationForm) {
         propertyContainer.innerHTML = `
 
             <img
-                src="${property.image}"
-                alt="${property.title}"
+                src="${escapePropertyHtml(property.image)}"
+                alt="${escapePropertyHtml(property.title)}"
             >
 
             <div>
 
                 <h3>
-                    ${property.title}
+                    ${escapePropertyHtml(property.title)}
                 </h3>
 
                 <p>
-                    <i class="bx bx-map" aria-hidden="true"></i> ${property.location},
-                    ${property.city},
-                    ${property.state}
+                    <i class="bx bx-map" aria-hidden="true"></i> ${escapePropertyHtml(property.location)},
+                    ${escapePropertyHtml(property.city)},
+                    ${escapePropertyHtml(property.state)}
                 </p>
 
                 <p>
                     ₦${price}
-                    / ${property.period}
+                    / ${escapePropertyHtml(property.period)}
                 </p>
 
             </div>
@@ -5876,7 +5890,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         L.marker(position)
             .addTo(landingMap)
-            .bindPopup(`<strong>${property.title}</strong><br>${property.location}<br>₦${new Intl.NumberFormat("en-NG").format(property.price)} / ${property.period}`);
+            .bindPopup(`<strong>${escapePropertyHtml(property.title)}</strong><br>${escapePropertyHtml(property.location)}<br>₦${escapePropertyHtml(new Intl.NumberFormat("en-NG").format(property.price))} / ${escapePropertyHtml(property.period)}`);
     });
 
     function searchLocation(query) {

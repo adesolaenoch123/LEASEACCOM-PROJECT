@@ -2017,18 +2017,25 @@ test("owner viewing action updates status through the backend", async ({ page })
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/owner-dashboard.html");
-    const ownerLogo = page.locator(".owner-brand-text img");
-    await expect(ownerLogo).toBeVisible();
-    expect(await ownerLogo.evaluate(image => getComputedStyle(image).borderRadius)).toBe("50%");
+    await expect(page.locator("#ownerViewingRequests, #ownerRentalApplications")).toHaveCount(0);
+    await expect(page.locator(".owner-request-cards a[href='owner-viewings.html']")).toBeVisible();
 
+    await page.goto("/owner-viewings.html");
+    const viewingCard = page.locator("#ownerViewingRequests .viewing-card");
+    await viewingCard.locator(".viewing-scheduled-date").fill(new Date().toISOString().slice(0, 10));
+    await viewingCard.locator(".viewing-scheduled-time").fill("14:30");
     const acceptButton = page.locator('[data-viewing-status="accepted"]');
     await acceptButton.click();
 
     await expect(page.locator("#ownerViewingRequests .status-badge")).toHaveText(/Accepted/i);
-    expect(await page.locator("#ownerViewingRequests .viewing-card").evaluate(card =>
+    expect(await viewingCard.evaluate(card =>
         getComputedStyle(card).borderRadius
     )).toBe("16px");
-    expect(patchPayload).toEqual({ status: "accepted" });
+    expect(patchPayload).toMatchObject({
+        status: "accepted",
+        scheduled_date: new Date().toISOString().slice(0, 10),
+        scheduled_time: "14:30"
+    });
 
     await page.evaluate(() => {
         localStorage.setItem("leaseaccomCurrentUser", JSON.stringify({
@@ -2149,6 +2156,7 @@ test("owner dashboard shows the house tour and subscription plans", async ({ pag
             email: "owner@example.com",
             accountType: "owner"
         }));
+        localStorage.setItem("leaseaccom.guidance.v1.owner-test.owner.welcome", "true");
     });
     await page.goto("/owner-dashboard.html");
 
@@ -2159,10 +2167,10 @@ test("owner dashboard shows the house tour and subscription plans", async ({ pag
     await expect(page.locator("#ownerPricingPlans")).toContainText("₦20,000");
 
     await page.locator('#ownerPlan [data-select-plan="enterprise"]').click();
-    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("leaseaccomPlanIntent") || "null")?.planId))
-        .toBe("enterprise");
-    await page.getByRole("dialog", { name: "Review your plan" })
-        .getByRole("button", { name: "Back to plans" }).click();
+    const checkout = page.getByRole("dialog", { name: "Review your plan" });
+    await expect(checkout).toBeVisible();
+    await expect(checkout).toContainText("Enterprise");
+    await checkout.getByRole("button", { name: "Back to plans" }).click();
 
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.locator(".owner-brand-text img")).toHaveAttribute("src", "IMAGES/leaseaccom-logo-full.png");

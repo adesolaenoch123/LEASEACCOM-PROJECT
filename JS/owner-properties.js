@@ -1,1 +1,57 @@
-document.addEventListener('DOMContentLoaded',()=>{const grid=document.getElementById('ownerPropertyGrid');if(!grid||!Array.isArray(window.properties))return;const p=new URLSearchParams(location.search),id=p.get('ownerId'),name=(p.get('ownerName')||'').trim().toLowerCase();const list=window.properties.filter(x=>String(x.verificationStatus||'').toLowerCase()!=='rejected'&&(id?String(x.ownerId)===String(id):String(x.ownerName||'').trim().toLowerCase()===name));const owner=list[0]?.ownerName||p.get('ownerName')||'Property Owner';document.getElementById('ownerTitle').textContent=`Properties by ${owner}`;document.getElementById('ownerSubtitle').textContent=`${list.length} public ${list.length===1?'listing':'listings'} on LeaseAccom.`;const money=v=>'₦'+new Intl.NumberFormat('en-NG').format(Number(v)||0);if(!list.length){grid.hidden=true;document.getElementById('ownerEmpty').hidden=false;return;}grid.innerHTML=list.map(x=>`<article class="property-card"><a href="property-details.html?id=${encodeURIComponent(x.id)}" class="property-image-wrap"><img src="${x.image||x.images?.[0]||'IMAGES/leaseaccom-logo-full.png'}" alt="${String(x.title||'Property').replace(/"/g,'&quot;')}" loading="lazy"></a><div class="property-card-body"><span class="badge">${x.verified||String(x.verificationStatus).toLowerCase()==='approved'?'<i class="bx bx-badge-check"></i> Verified':'Pending Verification'}</span><h3>${x.title||'Property'}</h3><p class="property-location"><i class="bx bx-map"></i> ${x.location||x.city||'Nigeria'}</p><div class="property-meta"><span><i class="bx bx-bed"></i> ${x.bedrooms??0} bed</span><span><i class="bx bx-bath"></i> ${x.bathrooms??0} bath</span></div><strong class="property-price">${money(x.price)} <small>/ ${x.period||''}</small></strong></div></article>`).join('');});
+document.addEventListener("DOMContentLoaded", () => {
+    const grid = document.getElementById("ownerPropertyGrid");
+    if (!grid || !Array.isArray(window.properties)) return;
+
+    const params = new URLSearchParams(location.search);
+    const ownerId = params.get("ownerId");
+    const ownerName = (params.get("ownerName") || "").trim().toLowerCase();
+    const properties = window.properties.filter(property =>
+        String(property.verificationStatus || "").toLowerCase() !== "rejected" &&
+        (ownerId
+            ? String(property.ownerId) === ownerId
+            : String(property.ownerName || "").trim().toLowerCase() === ownerName)
+    );
+    const owner = properties[0]?.ownerName || params.get("ownerName") || "Property Owner";
+    document.getElementById("ownerTitle").textContent = `Properties by ${owner}`;
+    document.getElementById("ownerSubtitle").textContent =
+        `${properties.length} public ${properties.length === 1 ? "listing" : "listings"} on LeaseAccom.`;
+
+    const money = value => `₦${new Intl.NumberFormat("en-NG").format(Number(value) || 0)}`;
+    if (!properties.length) {
+        grid.hidden = true;
+        document.getElementById("ownerEmpty").hidden = false;
+        return;
+    }
+
+    grid.innerHTML = properties.map(property => {
+        const propertyId = encodeURIComponent(String(property.id));
+        const image = escapePropertyHtml(
+            property.image || property.images?.[0] || "IMAGES/leaseaccom-logo-full.png"
+        );
+        const title = escapePropertyHtml(property.title || "Property");
+        const location = escapePropertyHtml(property.location || property.city || "Nigeria");
+        const period = escapePropertyHtml(property.period || "");
+        const bedrooms = escapePropertyHtml(property.bedrooms ?? 0);
+        const bathrooms = escapePropertyHtml(property.bathrooms ?? 0);
+        const verified = property.verified ||
+            String(property.verificationStatus).toLowerCase() === "approved";
+
+        return `<article class="property-card">
+            <a href="property-details.html?id=${propertyId}" class="property-image-wrap">
+                <img src="${image}" alt="${title}" loading="lazy">
+            </a>
+            <div class="property-card-body">
+                <span class="badge">${verified
+                    ? '<i class="bx bx-badge-check"></i> Verified'
+                    : "Pending Verification"}</span>
+                <h3>${title}</h3>
+                <p class="property-location"><i class="bx bx-map"></i> ${location}</p>
+                <div class="property-meta">
+                    <span><i class="bx bx-bed"></i> ${bedrooms} bed</span>
+                    <span><i class="bx bx-bath"></i> ${bathrooms} bath</span>
+                </div>
+                <strong class="property-price">${money(property.price)} <small>/ ${period}</small></strong>
+            </div>
+        </article>`;
+    }).join("");
+});

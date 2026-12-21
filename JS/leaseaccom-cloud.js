@@ -206,7 +206,7 @@
     const { data, error } = await sb().from("viewings").insert(row).select().maybeSingle();
     if (error) return { ok: false, error: error.message };
     if (payload.ownerId) {
-      await notify(payload.ownerId, "New viewing request", "A tenant requested a viewing.", "info", "owner-dashboard.html");
+      await notify(payload.ownerId, "New viewing request", "A tenant requested a viewing.", "info", "owner-viewings.html");
     }
     return { ok: true, data: data };
   }
@@ -235,6 +235,33 @@
     return { ok: true, data: data };
   }
 
+  async function updateViewingDetails(id, payload) {
+    if (!hasSb()) return { ok: false, offline: true };
+    const userId = await uid();
+    if (!userId) return { ok: false, error: "Not signed in" };
+    const { data, error } = await sb()
+      .from("viewings")
+      .update({ ...payload, updated_at: new Date().toISOString() })
+      .eq("id", id)
+      .eq("owner_id", userId)
+      .select()
+      .maybeSingle();
+    if (error) return { ok: false, error: error.message };
+    if (!data) return { ok: false, error: "Viewing request was not found or cannot be changed." };
+    const scheduledMessage = payload.scheduled_date && payload.scheduled_time
+      ? `Your viewing is scheduled for ${payload.scheduled_date} at ${payload.scheduled_time}.`
+      : `Your viewing request was ${payload.status}.`;
+    const notification = await notify(
+      data.tenant_id,
+      "Viewing request updated",
+      scheduledMessage,
+      "info",
+      "viewing-requests.html"
+    );
+    if (!notification.ok) console.warn("Viewing update saved, but tenant notification failed.", notification.error);
+    return { ok: true, data: data };
+  }
+
   // ---- Applications ----
   async function createApplication(payload) {
     if (!hasSb()) return { ok: false, offline: true };
@@ -255,7 +282,7 @@
     const { data, error } = await sb().from("applications").insert(row).select().maybeSingle();
     if (error) return { ok: false, error: error.message };
     if (payload.ownerId) {
-      await notify(payload.ownerId, "New rental application", "A tenant applied for your property.", "info", "owner-dashboard.html");
+      await notify(payload.ownerId, "New rental application", "A tenant applied for your property.", "info", "owner-applications.html");
     }
     return { ok: true, data: data };
   }
@@ -421,11 +448,35 @@
   async function recordView(propertyId) {
     if (!hasSb() || !propertyId) return { ok: false };
     try {
-      await sb().rpc("record_property_view", { p_id: String(propertyId) });
-      return { ok: true };
+      const { error } = await sb().rpc("record_property_view", { p_id: String(propertyId) });
+      return error ? { ok: false, error: error.message } : { ok: true };
     } catch (e) {
-      return { ok: false };
+      return { ok: false, error: e.message };
     }
+  }
+
+  async function listOwnerPropertyViews(propertyIds, since) {
+    if (!hasSb()) return { ok: false, offline: true, data: [] };
+    const ids = Array.from(new Set((propertyIds || []).filter(Boolean).map(String)));
+    if (!ids.length) return { ok: true, data: [] };
+    if (!since) return { ok: false, error: "A start date is required for property view analytics.", data: [] };
+
+    const pageSize = 1000;
+    const rows = [];
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await sb()
+        .from("property_views")
+        .select("property_id, viewed_on, created_at")
+        .in("property_id", ids)
+        .gte("viewed_on", since)
+        .order("created_at", { ascending: false })
+        .range(offset, offset + pageSize - 1);
+      if (error) return { ok: false, error: error.message, data: [] };
+      const page = data || [];
+      rows.push(...page);
+      if (page.length < pageSize) break;
+    }
+    return { ok: true, data: rows };
   }
 
   // ---- Messages ----
@@ -771,6 +822,7 @@
     createViewing: createViewing,
     listMyViewings: listMyViewings,
     updateViewingStatus: updateViewingStatus,
+    updateViewingDetails: updateViewingDetails,
     createApplication: createApplication,
     listMyApplications: listMyApplications,
     updateApplicationStatus: updateApplicationStatus,
@@ -794,6 +846,7 @@
     getMyOwnerVerification: getMyOwnerVerification,
     reviewOwnerVerification: reviewOwnerVerification,
     recordView: recordView,
+    listOwnerPropertyViews: listOwnerPropertyViews,
     getConversationById: getConversationById,
     listConversations: listConversations,
     getOrCreateConversation: getOrCreateConversation,

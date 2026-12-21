@@ -26,6 +26,15 @@
     window.LeaseAccomOwnerShell?.refreshNotifications?.();
   }
 
+  function updateListingCount(countElement, count) {
+    var value = String(count);
+    if (countElement) countElement.textContent = value;
+    var storefrontCount = document.getElementById("ownerStoreProductCount");
+    var previewCount = document.getElementById("liveProductChip");
+    if (storefrontCount) storefrontCount.textContent = value + " properties";
+    if (previewCount) previewCount.textContent = value + " properties";
+  }
+
   var isLoading = false;
 
   async function loadOwnerProperties() {
@@ -35,7 +44,7 @@
     var empty = document.getElementById("emptyOwnerProperties");
     var user;
 
-    if (!container || !window.LeaseAccomData || !window.LeaseAccomData.hasSupabase()) return;
+    if ((!container && !count) || !window.LeaseAccomData) return;
 
     try {
       user = JSON.parse(localStorage.getItem("leaseaccomCurrentUser") || "null");
@@ -43,6 +52,10 @@
       return;
     }
     if (!user || !user.id) return;
+    if (!window.LeaseAccomData.hasSupabase()) {
+      updateListingCount(count, Array.isArray(user.properties) ? user.properties.length : 0);
+      return;
+    }
 
     isLoading = true;
     try {
@@ -84,7 +97,8 @@
         });
       }
 
-      if (count) count.textContent = String(listings.length);
+      updateListingCount(count, listings.length);
+      if (!container) return;
       if (empty) empty.style.display = listings.length ? "none" : "block";
       container.innerHTML = listings.map(function (listing) {
         var status = getListingStatus(listing);

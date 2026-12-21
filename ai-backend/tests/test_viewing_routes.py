@@ -1,4 +1,5 @@
 import unittest
+from datetime import date, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -37,6 +38,7 @@ class ViewingRouteTests(unittest.IsolatedAsyncioTestCase):
         args = create_viewing.await_args.args
         self.assertEqual(args[1:], ("tenant-1", "actual-owner"))
         self.assertNotIn("owner_id", args[0])
+        self.assertEqual(args[0]["tenant_email"], "tenant@example.com")
         create_notification.assert_awaited_once()
         self.assertEqual(create_notification.await_args.args[0]["user_id"], "actual-owner")
 
@@ -63,6 +65,7 @@ class ViewingRouteTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_owner_status_update_is_scoped_to_authenticated_owner(self):
         user = {"id": "owner-1", "role": "owner"}
+        scheduled_date = (date.today() + timedelta(days=7)).isoformat()
         updated_viewing = {
             "id": "viewing-1",
             "owner_id": "owner-1",
@@ -76,16 +79,39 @@ class ViewingRouteTests(unittest.IsolatedAsyncioTestCase):
         ):
             result = await main.update_viewing_request(
                 "viewing-1",
-                main.ViewingStatusUpdateRequest(status="accepted"),
+                main.ViewingStatusUpdateRequest(
+                    status="accepted",
+                    scheduled_date=scheduled_date,
+                    scheduled_time="14:00",
+                ),
                 "Bearer owner-token",
             )
 
         self.assertEqual(result["viewing_request"]["status"], "accepted")
         update_viewing.assert_awaited_once_with(
-            "viewing-1", {"status": "accepted"}, "owner-1", "owner"
+            "viewing-1",
+            {"status": "accepted", "scheduled_date": scheduled_date, "scheduled_time": "14:00"},
+            "owner-1",
+            "owner",
         )
         create_notification.assert_awaited_once()
         self.assertEqual(create_notification.await_args.args[0]["user_id"], "tenant-1")
+
+    async def test_owner_cannot_accept_without_a_confirmed_schedule(self):
+        user = {"id": "owner-1", "role": "owner"}
+        with (
+            patch.object(main.auth_service, "get_session_user", new=AsyncMock(return_value=user)),
+            patch.object(main.viewing_service, "update_viewing", new=AsyncMock()) as update_viewing,
+        ):
+            with self.assertRaises(HTTPException) as error:
+                await main.update_viewing_request(
+                    "viewing-1",
+                    main.ViewingStatusUpdateRequest(status="accepted"),
+                    "Bearer owner-token",
+                )
+
+        self.assertEqual(error.exception.status_code, 422)
+        update_viewing.assert_not_awaited()
 
 
 if __name__ == "__main__":

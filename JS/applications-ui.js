@@ -51,16 +51,6 @@
     return "Submitted";
   }
 
-  function ownerMatches(app, owner) {
-    if (!owner) return false;
-    const oid = owner.id != null ? String(owner.id) : "";
-    const oname = String(owner.name || "").trim().toLowerCase();
-    if (app.ownerId != null && oid && String(app.ownerId) === oid) return true;
-    if (app.owner_id != null && oid && String(app.owner_id) === oid) return true;
-    if (oname && String(app.ownerName || "").trim().toLowerCase() === oname) return true;
-    return false;
-  }
-
   function tenantMatches(app, user) {
     if (!user) return false;
     const uid = user.id != null ? String(user.id) : "";
@@ -145,6 +135,9 @@
             <button type="button" class="secondary-btn" data-application-id="${escapeHtml(application.id)}" data-application-status="rejected">Reject</button>
           </div>`;
         }
+        actions += `<div class="application-actions">
+          <button type="button" class="secondary-btn message-applicant-btn" data-message-application="${escapeHtml(application.id)}">Message applicant</button>
+        </div>`;
 
         return `<article class="viewing-card application-card lh-status-card">
           <div class="viewing-card-top">
@@ -173,6 +166,31 @@
         updateApplicationStatus(button.dataset.applicationId, button.dataset.applicationStatus, button);
       });
     });
+    list.querySelectorAll("[data-message-application]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        messageApplicant(button.dataset.messageApplication, button);
+      });
+    });
+  }
+
+  async function messageApplicant(applicationId, button) {
+    if (button) button.disabled = true;
+    try {
+      const conversation = await window.LeaseAccomChatApi?.createConversationFromRequest?.(
+        "application",
+        applicationId
+      );
+      if (!conversation) throw new Error("Could not start this conversation. Please try again.");
+      window.location.href = "owner-messages.html?conversation=" + encodeURIComponent(conversation.id);
+    } catch (error) {
+      console.error("Could not start a conversation from this application.", error);
+      if (button) button.disabled = false;
+      if (typeof window.leaseaccomToast === "function") {
+        window.leaseaccomToast(error.message || "Could not open messages");
+      } else {
+        window.alert(error.message || "Could not open messages");
+      }
+    }
   }
 
   function renderTenantApplications(records) {
@@ -252,10 +270,7 @@
     }
 
     if (isOwnerPage) {
-      const ownerRecords = records.filter(function (r) {
-        return ownerMatches(r, user);
-      });
-      renderOwnerApplications(ownerRecords);
+      renderOwnerApplications(records);
     }
 
     if (isTenantPage) {

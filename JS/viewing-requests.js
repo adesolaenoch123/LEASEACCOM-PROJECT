@@ -78,10 +78,17 @@ document.addEventListener("DOMContentLoaded", () => {
       const timeline = S ? S.timelineHtml("viewing", status) : "";
       const requestedDate = request.viewingDate || request.date;
       const requestedTime = request.viewingTime || request.time;
+      const scheduledDate = request.scheduledDate || request.scheduled_date || "";
+      const scheduledTime = request.scheduledTime || request.scheduled_time || "";
       let formattedDate = requestedDate || "Not set";
       if (requestedDate) {
         const d = new Date(requestedDate);
         if (!isNaN(d)) formattedDate = d.toLocaleDateString("en-NG", { weekday: "short", year: "numeric", month: "short", day: "numeric" });
+      }
+      let formattedScheduledDate = scheduledDate;
+      if (scheduledDate) {
+        const d = new Date(scheduledDate);
+        if (!isNaN(d)) formattedScheduledDate = d.toLocaleDateString("en-NG", { weekday: "short", year: "numeric", month: "short", day: "numeric" });
       }
       return `<article class="request-card lh-status-card">
         <div class="request-info">
@@ -92,6 +99,7 @@ document.addEventListener("DOMContentLoaded", () => {
           <div class="request-location">${escapeHtml(propertyLocation(request))}</div>
           <p class="request-meta"><strong>Preferred date:</strong> ${escapeHtml(formattedDate)}</p>
           ${requestedTime ? `<p class="request-meta"><strong>Preferred time:</strong> ${escapeHtml(requestedTime)}</p>` : ""}
+          ${scheduledDate && scheduledTime ? `<p class="request-meta"><strong>Confirmed viewing:</strong> ${escapeHtml(formattedScheduledDate)} at ${escapeHtml(scheduledTime)}</p>` : ""}
           ${request.message ? `<p class="request-meta"><strong>Note:</strong> ${escapeHtml(request.message)}</p>` : ""}
           ${timeline}
           <p class="lh-status-hint">Owner sees the same status on their dashboard.</p>
@@ -113,6 +121,8 @@ document.addEventListener("DOMContentLoaded", () => {
           propertyLocation: record.property?.location || record.property?.city || record.property_location || "",
           viewingDate: record.preferred_date || record.viewing_date,
           viewingTime: record.preferred_time,
+          scheduledDate: record.scheduled_date,
+          scheduledTime: record.scheduled_time,
           message: record.notes || record.message,
           status: record.status,
           createdAt: record.created_at,
@@ -139,6 +149,8 @@ document.addEventListener("DOMContentLoaded", () => {
             propertyLocation: record.property_location || record.property?.location || record.property?.city || "",
             viewingDate: record.preferred_date || record.viewing_date,
             viewingTime: record.preferred_time,
+            scheduledDate: record.scheduled_date,
+            scheduledTime: record.scheduled_time,
             message: record.message || record.notes,
             status: record.status,
             createdAt: record.created_at,

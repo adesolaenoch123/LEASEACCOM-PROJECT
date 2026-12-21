@@ -2,7 +2,7 @@ import asyncio
 import json
 import logging
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Any, Dict, Optional
 
@@ -126,6 +126,8 @@ class ViewingRequestCreateRequest(BaseModel):
 
 class ViewingStatusUpdateRequest(BaseModel):
     status: str = Field(..., pattern="^(accepted|declined|completed|cancelled)$")
+    scheduled_date: date | None = None
+    scheduled_time: str | None = Field(default=None, max_length=80)
 
 
 class AgreementCreateRequest(BaseModel):
@@ -155,6 +157,11 @@ class PropertyPaymentVerifyRequest(BaseModel):
 
 class ConversationCreateRequest(BaseModel):
     property_id: str = Field(..., min_length=1)
+
+
+class ConversationFromRequestCreateRequest(BaseModel):
+    request_type: str = Field(..., pattern="^(viewing|application)$")
+    request_id: str = Field(..., min_length=1)
 
 
 class MessageCreateRequest(BaseModel):
@@ -464,7 +471,7 @@ async def create_application(
             str(owner_id),
             "New rental application",
             f"{payload.applicant_name} applied for {property_data.get('title', 'your property')}.",
-            "owner-dashboard.html#ownerApplications",
+            "owner-applications.html",
         )
         return {"application": application, "message": "Application submitted successfully."}
     except HTTPException:
@@ -559,13 +566,18 @@ async def create_viewing_request(
             raise HTTPException(status_code=409, detail="Property owner is not configured.")
 
         viewing = await viewing_service.create_viewing(
-            payload.model_dump(exclude_none=True), user["id"], str(owner_id)
+            {
+                **payload.model_dump(exclude_none=True),
+                "tenant_email": user.get("email"),
+            },
+            user["id"],
+            str(owner_id),
         )
         await _notify_user(
             str(owner_id),
             "New viewing request",
             f"A tenant requested a viewing for {property_data.get('title', 'your property')}.",
-            "owner-dashboard.html#ownerViewings",
+            "owner-viewings.html",
         )
         return {"viewing_request": viewing, "message": "Viewing request created successfully."}
     except HTTPException:
@@ -587,10 +599,21 @@ async def update_viewing_request(
         raise HTTPException(status_code=401, detail="Authentication required.")
     if user.get("role") not in {"owner", "admin"}:
         raise HTTPException(status_code=403, detail="Owner or admin access required.")
+    if payload.status == "accepted":
+        if not payload.scheduled_date or not payload.scheduled_time:
+            raise HTTPException(
+                status_code=422,
+                detail="Choose a confirmed viewing date and time before accepting.",
+            )
+        if payload.scheduled_date < date.today():
+            raise HTTPException(status_code=422, detail="The viewing date cannot be in the past.")
 
     try:
         viewing = await viewing_service.update_viewing(
-            viewing_id, payload.model_dump(), user["id"], user["role"]
+            viewing_id,
+            payload.model_dump(mode="json", exclude_unset=True),
+            user["id"],
+            user["role"],
         )
         if not viewing:
             raise HTTPException(status_code=404, detail="Viewing request not found.")
@@ -599,7 +622,11 @@ async def update_viewing_request(
             await _notify_user(
                 str(tenant_id),
                 "Viewing request updated",
-                f"Your viewing request was {payload.status}.",
+                (
+                    f"Your viewing request was scheduled for {payload.scheduled_date} at {payload.scheduled_time}."
+                    if payload.scheduled_date and payload.scheduled_time
+                    else f"Your viewing request was {payload.status}."
+                ),
                 "viewing-requests.html",
             )
         return {"viewing_request": viewing, "message": "Viewing request status updated."}
@@ -1053,6 +1080,48 @@ async def create_conversation(
         return {"conversation": conversation}
     except HTTPException:
         raise
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except Exception as exc:  # pragma: no cover
+        raise HTTPException(status_code=500, detail="Unable to start conversation.") from exc
+
+
+@app.post("/conversations/from-request")
+async def create_conversation_from_request(
+    payload: ConversationFromRequestCreateRequest,
+    authorization: Optional[str] = Header(default=None, alias="Authorization"),
+) -> dict:
+    user = await auth_service.get_session_user(authorization)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    if user.get("role") != "owner":
+        raise HTTPException(status_code=403, detail="Owner access required.")
+    if not message_service.client:
+        raise HTTPException(status_code=503, detail="Supabase backend is not configured.")
+
+    if payload.request_type == "viewing":
+        request_record = await viewing_service.get_viewing(
+            payload.request_id, user["id"], "owner"
+        )
+    else:
+        request_record = await application_service.get_application(
+            payload.request_id, user["id"], "owner"
+        )
+    if not request_record:
+        raise HTTPException(status_code=404, detail="Request not found.")
+    if str(request_record.get("owner_id") or "") != str(user["id"]):
+        raise HTTPException(status_code=404, detail="Request not found.")
+
+    property_id = request_record.get("property_id")
+    tenant_id = request_record.get("tenant_id")
+    if not property_id or not tenant_id:
+        raise HTTPException(status_code=409, detail="Request is missing conversation details.")
+
+    try:
+        conversation = await message_service.get_or_create_conversation(
+            str(property_id), str(tenant_id), str(user["id"])
+        )
+        return {"conversation": conversation}
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Exception as exc:  # pragma: no cover

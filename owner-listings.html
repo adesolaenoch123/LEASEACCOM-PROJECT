@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My listings — LeaseAccom Owner</title>
+  <meta name="description" content="Manage your LeaseAccom property listings and view their status.">
+  <link rel="stylesheet" href="CSS/style.css">
+  <link rel="stylesheet" href="CSS/notifications.css">
+  <link rel="stylesheet" href="https://cdn.boxicons.com/3.0.8/fonts/basic/boxicons.min.css">
+</head>
+<body data-auth-gate="owner" class="owner-lounge-body" data-owner-page="listings" data-owner-title="My listings">
+  <div id="ownerShellMount">
+    <section class="owner-management-intro">
+      <div>
+        <span class="owner-eyebrow">YOUR PROPERTIES</span>
+        <h2>My listings</h2>
+        <p>Keep your property details and listing status in one place.</p>
+      </div>
+      <a href="add-property.html" class="primary-btn owner-management-cta">
+        <i class="bx bx-plus" aria-hidden="true"></i> Add property
+      </a>
+    </section>
+    <section class="owner-panel owner-listings-panel" aria-label="Your property listings">
+      <div class="owner-listings-panel-head">
+        <div>
+          <span class="owner-eyebrow">PROPERTY PORTFOLIO</span>
+          <h3 class="owner-panel-title">All listings</h3>
+        </div>
+        <div class="owner-listings-count" aria-live="polite">
+          <strong id="ownerListingCount">0</strong>
+          <span>properties</span>
+        </div>
+      </div>
+      <div id="ownerProperties" class="owner-property-list"></div>
+      <div id="emptyOwnerProperties" class="dashboard-empty">
+        <div><i class="bx bx-building-house" aria-hidden="true"></i></div>
+        <h3>You haven&apos;t listed a property yet</h3>
+        <p>Add your first property and start connecting with potential tenants.</p>
+        <a href="add-property.html" class="primary-btn">Add your first property</a>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="JS/supabase-client.js"></script>
+  <script src="JS/auth-gate.js" data-gate="owner" id="leaseaccom-auth-gate"></script>
+  <script src="JS/leaseaccom-live-mode.js"></script>
+  <script src="JS/leaseaccom-cloud.js"></script>
+  <script src="JS/leaseaccom-data.js"></script>
+  <script src="JS/owner-shell.js"></script>
+  <script src="JS/data.js"></script>
+  <script src="JS/leaseaccom-status.js"></script>
+  <script src="JS/app.js"></script>
+  <script src="JS/config.js"></script>
+  <script src="JS/api-client.js"></script>
+  <script src="JS/plans.js"></script>
+  <script src="JS/owner-cloud-properties.js"></script>
+  <script src="JS/leaseaccom-polish.js"></script>
+  <script src="JS/owner-lounge.js"></script>
+  <script src="JS/owner-mobile-nav.js"></script>
+  <script src="JS/skeletons.js"></script>
+</body>
+</html>

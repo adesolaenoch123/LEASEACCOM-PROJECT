@@ -264,6 +264,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let conversations = getConversations();
 
+    const requestedConversationId =
+        new URLSearchParams(window.location.search).get("conversation");
     let activeConversationId =
         localStorage.getItem("ownerActiveConversationId") ||
         localStorage.getItem("activeConversationId");
@@ -1118,7 +1120,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     (async () => {
         await syncRemoteConversations();
-        activeConversationId = localStorage.getItem("ownerActiveConversationId") ||
+        activeConversationId = requestedConversationId ||
+            localStorage.getItem("ownerActiveConversationId") ||
             localStorage.getItem("activeConversationId");
         if (activeConversationId) openConversation(activeConversationId);
         else renderConversations();

@@ -51,11 +51,11 @@
         </div>
       </div>
       <a href="owner-dashboard.html" class="owner-nav-item is-active"><i class="bx bx-home-alt"></i><span>Dashboard</span></a>
-      <a href="owner-dashboard.html#myProperties" class="owner-nav-item"><i class="bx bx-building-house"></i><span>Properties</span></a>
-      <a href="owner-dashboard.html#ownerViewings" class="owner-nav-item"><i class="bx bx-calendar"></i><span>Viewings</span></a>
-      <a href="owner-dashboard.html#ownerApplications" class="owner-nav-item"><i class="bx bx-file"></i><span>Applications</span></a>
+      <a href="owner-listings.html" class="owner-nav-item"><i class="bx bx-building-house"></i><span>My listings</span></a>
+      <a href="owner-viewings.html" class="owner-nav-item"><i class="bx bx-calendar"></i><span>Viewings</span></a>
+      <a href="owner-applications.html" class="owner-nav-item"><i class="bx bx-file"></i><span>Applications</span></a>
       <a href="owner-messages.html" class="owner-nav-item"><i class="bx bx-message-dots" aria-hidden="true"></i><span>Messages</span></a>
-      <a href="owner-dashboard.html#ownerStore" class="owner-nav-item"><i class="bx bx-buildings"></i><span>Property page appearance</span></a>
+      <a href="owner-appearance.html" class="owner-nav-item"><i class="bx bx-palette"></i><span>Property page appearance</span></a>
       <a href="owner-payments.html" class="owner-nav-item"><i class="bx bx-wallet"></i><span>Payments</span></a>
       <a href="owner-dashboard.html#ownerPlan" class="owner-nav-item"><i class="bx bx-diamond"></i><span>Plan</span></a>
     </nav>
@@ -131,33 +131,19 @@
           <div class="owner-panel-head"><span>ACTIONS</span></div>
           <div class="owner-action-grid">
             <a href="add-property.html" class="owner-action-tile"><i class="bx bx-plus-circle"></i><span>Add property</span></a>
-            <a href="#myProperties" class="owner-action-tile"><i class="bx bx-building-house"></i><span>Properties</span></a>
-            <a href="#ownerViewings" class="owner-action-tile"><i class="bx bx-calendar-check"></i><span>Viewings</span></a>
-            <a href="#ownerApplications" class="owner-action-tile"><i class="bx bx-file"></i><span>Applications</span></a>
+            <a href="owner-listings.html" class="owner-action-tile"><i class="bx bx-building-house"></i><span>My listings</span></a>
             <a href="owner-messages.html" class="owner-action-tile"><i class="bx bx-message-dots" aria-hidden="true"></i><span>Messages</span></a>
-            <a href="owner-dashboard.html#ownerStore" class="owner-action-tile"><i class="bx bx-store-alt"></i><span>Property page appearance</span></a>
+            <a href="owner-appearance.html" class="owner-action-tile"><i class="bx bx-palette"></i><span>Property page appearance</span></a>
           </div>
         </article>
       </section>
 
-      <section class="owner-stat-row">
+      <section class="owner-stat-row owner-stat-row--dashboard">
         <article class="owner-stat">
           <i class="bx bx-building-house"></i>
           <strong id="ownerListingCount">0</strong>
           <span>LISTINGS</span>
           <small>My properties</small>
-        </article>
-        <article class="owner-stat">
-          <i class="bx bx-time-five"></i>
-          <strong id="ownerViewingCount">0</strong>
-          <span>PENDING</span>
-          <small>Viewing requests</small>
-        </article>
-        <article class="owner-stat">
-          <i class="bx bx-check-circle"></i>
-          <strong id="ownerApplicationCount">0</strong>
-          <span>APPLICATIONS</span>
-          <small>Rental applications</small>
         </article>
         <article class="owner-stat">
           <i class="bx bx-show"></i>
@@ -167,140 +153,65 @@
         </article>
       </section>
 
-      <section class="owner-grid-2">
+      <section class="owner-grid-2 owner-analytics-grid">
         <article class="owner-panel">
           <div class="owner-panel-head">
             <span>PERFORMANCE</span>
             <span class="owner-points-pill" id="ownerEngagementPts">0 pts</span>
           </div>
-          <h3 class="owner-panel-title">Engagement · last 30 days</h3>
-          <div class="owner-chart" id="ownerEngagementChart" aria-hidden="true">
-            <span style="--h:28%"></span><span style="--h:42%"></span><span style="--h:35%"></span>
-            <span style="--h:58%"></span><span style="--h:48%"></span><span style="--h:72%"></span><span style="--h:64%"></span>
+          <h3 class="owner-panel-title">Engagement · last 7 days</h3>
+          <div class="owner-chart" id="ownerEngagementChart" aria-live="polite">
+            <p class="owner-chart-empty">Loading property views…</p>
           </div>
-          <p class="owner-muted">Based on listings, applications and message activity in this browser.</p>
+          <p class="owner-muted">Daily views across your listings. Total views shows all-time activity.</p>
         </article>
         <article class="owner-panel">
           <div class="owner-panel-head"><span>RECENT ACTIVITY</span></div>
-          <div id="ownerRecentActivity" class="owner-activity-list">
-            <div class="owner-activity-empty">
-              <i class="bx bx-package"></i>
-              <p>No activity yet</p>
-              <small>Viewings, applications and listings will show up here.</small>
-            </div>
-          </div>
+          <div id="ownerRecentActivity" class="owner-activity-list" aria-live="polite">Loading recent activity…</div>
         </article>
       </section>
 
-      <section class="owner-panel owner-store-panel" id="ownerStore" data-plan-feature="property_page_appearance">
-        <div class="owner-panel-head">
-          <span>Property page appearance</span>
-          <small>Customize the public profile tenants see when they view your listings.</small>
-        </div>
-        <div class="owner-store-layout">
-          <div class="owner-store-form">
-            <h3>Customize your public page</h3>
-            <p class="owner-muted">Banner, logo, and identity shown to tenants.</p>
-            <label class="owner-field">
-              <span>BANNER</span>
-              <div class="owner-banner-preview" id="ownerBannerPreview">
-                <span>More Than Shelter — It&apos;s Home.</span>
-                <button type="button" class="owner-change-btn" id="ownerBannerBtn">Change</button>
-              </div>
-              <input type="file" id="ownerBannerInput" accept="image/*" hidden>
-            </label>
-            <label class="owner-field">
-              <span>LOGO</span>
-              <div class="owner-logo-row">
-                <div class="owner-logo-preview" id="ownerLogoPreview">LH</div>
-                <button type="button" class="owner-change-btn" id="ownerLogoBtn">Change logo</button>
-                <input type="file" id="ownerLogoInput" accept="image/*" hidden>
-              </div>
-            </label>
-            <label class="owner-field">
-              <span>Property page name *</span>
-              <input type="text" id="ownerStoreNameInput" placeholder="e.g. Green Park Homes" maxlength="60">
-            </label>
-            <label class="owner-field">
-              <span>TAGLINE</span>
-              <input type="text" id="ownerStoreTaglineInput" placeholder="e.g. Quality homes across Lagos" maxlength="80">
-            </label>
-            <label class="owner-field">
-              <span>GOAL</span>
-              <input type="text" id="ownerStoreGoalInput" placeholder="e.g. Reach 20 active listings" maxlength="80">
-            </label>
-            <div class="owner-store-actions">
-              <button type="button" class="primary-btn" id="ownerSaveStoreBtn">Save changes</button>
-              <span class="owner-muted" id="ownerStoreProductCount">0 properties</span>
-            </div>
-          </div>
-          <div class="owner-store-preview-wrap">
-            <span class="owner-eyebrow">Live property page</span>
-            <h3>How tenants see your property page</h3>
-            <p class="owner-muted">Updates as you edit. Properties are your active listings.</p>
-            <div class="owner-phone-preview">
-              <div class="owner-phone-banner" id="liveBannerText">More Than Shelter — It&apos;s Home.</div>
-              <div class="owner-phone-body">
-                <div class="owner-phone-logo" id="liveLogoText">LH</div>
-                <strong id="liveOwnerName">LeaseAccom Owner</strong>
-                <p id="livestoreTagline">Explore this property page</p>
-                <div class="owner-phone-goal" id="livestoreGoal">List quality homes</div>
-                <div class="owner-phone-actions">
-                  <span class="owner-phone-chip">Save profile</span>
-                  <span class="owner-phone-chip" id="liveProductChip">0 properties</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="owner-panel" id="myProperties">
-        <div class="owner-panel-head">
+      <section class="owner-management-section" aria-labelledby="ownerManagementTitle">
+        <div class="owner-management-heading">
           <div>
-            <span>PROPERTIES</span>
-            <h3 class="owner-panel-title">My listings</h3>
-          </div>
-          <a href="add-property.html" class="owner-link">+ Add property</a>
-        </div>
-        <div id="ownerProperties" class="owner-property-list"></div>
-        <div id="emptyOwnerProperties" class="dashboard-empty">
-          <div><i class="bx bx-building-house" aria-hidden="true"></i></div>
-          <h3>You haven&apos;t listed a property yet</h3>
-          <p>Add your first property and start connecting with potential tenants.</p>
-          <a href="add-property.html" class="primary-btn">Add Your First Property</a>
-        </div>
-      </section>
-
-      <section class="owner-panel" id="ownerViewings">
-        <div class="owner-panel-head">
-          <div>
-            <span>VIEWINGS</span>
-            <h3 class="owner-panel-title">Viewing requests</h3>
-            <p class="owner-panel-subtitle">Respond to tenant requests and confirm suitable dates.</p>
+            <span class="owner-eyebrow">OWNER WORKSPACE</span>
+            <h2 id="ownerManagementTitle">Manage your properties</h2>
+            <p>Update your listings, customize your public page, and respond to tenants.</p>
           </div>
         </div>
-        <div id="ownerViewingRequests" class="viewing-list"></div>
-        <div id="emptyOwnerViewings" class="dashboard-empty small-empty">
-          <div><i class="bx bx-calendar" aria-hidden="true"></i></div>
-          <h3>No viewing requests yet</h3>
-          <p>Tenant viewing requests will appear here.</p>
-        </div>
-      </section>
-
-      <section class="owner-panel" id="ownerApplications">
-        <div class="owner-panel-head">
-          <div>
-            <span>APPLICATIONS</span>
-            <h3 class="owner-panel-title">Rental applications</h3>
-            <p class="owner-panel-subtitle">Review tenant details before accepting or rejecting an application.</p>
-          </div>
-        </div>
-        <div id="ownerRentalApplications" class="viewing-list"></div>
-        <div id="emptyOwnerApplications" class="dashboard-empty small-empty">
-          <div><i class="bx bx-file" aria-hidden="true"></i></div>
-          <h3>No rental applications yet</h3>
-          <p>Applications from tenants will appear here when someone applies to rent one of your properties.</p>
+        <div class="owner-request-cards" aria-label="Property and tenant management">
+          <a class="owner-request-card" href="owner-listings.html">
+            <span class="owner-request-card-icon"><i class="bx bx-building-house" aria-hidden="true"></i></span>
+            <span class="owner-request-card-copy">
+              <strong>My listings</strong>
+              <small>Review your properties, check listing status, and open a listing.</small>
+            </span>
+            <i class="bx bx-right-arrow-alt owner-request-card-arrow" aria-hidden="true"></i>
+          </a>
+          <a class="owner-request-card" href="owner-appearance.html">
+            <span class="owner-request-card-icon"><i class="bx bx-palette" aria-hidden="true"></i></span>
+            <span class="owner-request-card-copy">
+              <strong>Property page appearance</strong>
+              <small>Customize your public page name, banner, logo, and tagline.</small>
+            </span>
+            <i class="bx bx-right-arrow-alt owner-request-card-arrow" aria-hidden="true"></i>
+          </a>
+          <a class="owner-request-card" href="owner-viewings.html">
+            <span class="owner-request-card-icon"><i class="bx bx-calendar-check" aria-hidden="true"></i></span>
+            <span class="owner-request-card-copy">
+              <strong>Viewing requests</strong>
+              <small>Review tenant details, reply, and confirm a date and time.</small>
+            </span>
+            <i class="bx bx-right-arrow-alt owner-request-card-arrow" aria-hidden="true"></i>
+          </a>
+          <a class="owner-request-card" href="owner-applications.html">
+            <span class="owner-request-card-icon"><i class="bx bx-file" aria-hidden="true"></i></span>
+            <span class="owner-request-card-copy">
+              <strong>Rental applications</strong>
+              <small>Review applicants, message them, and manage each application.</small>
+            </span>
+            <i class="bx bx-right-arrow-alt owner-request-card-arrow" aria-hidden="true"></i>
+          </a>
         </div>
       </section>
 
@@ -443,9 +354,9 @@
     <i class="bx bx-home-alt" aria-hidden="true"></i>
     <span>Home</span>
   </a>
-  <a href="owner-dashboard.html#myProperties">
+  <a href="owner-listings.html">
     <i class="bx bx-building-house" aria-hidden="true"></i>
-    <span>Properties</span>
+    <span>My listings</span>
   </a>
   <a href="map.html">
     <svg class="la-map-pin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>
